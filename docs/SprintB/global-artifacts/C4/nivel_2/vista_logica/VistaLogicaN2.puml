@@ -1,0 +1,45 @@
+﻿@startuml
+top to bottom direction
+skinparam linetype ortho
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+together {
+  actor "Port Authority Officer" as PortAuthority
+  actor "Shipping Agent Representative" as ShippingAgent
+  actor "Logistics Operator" as LogisticsOperator
+}
+
+' Limite do sistema
+node "<<system (C4)>>\nSistema APB" as SistemaAPB {
+
+  node "<<container (C4)>>\nBackend" as Backend
+  node "API" as API
+  node "<<container (C4)>>\nFrontend" as Frontend
+  node "<<container (C4)>>\nPlanning" as Planning
+
+  Backend -- API
+  Frontend -- API
+  Planning -- API
+  Planning -- Backend
+  Planning -- Frontend
+}
+
+
+node "<<container (C4)>>\nAuth0 IAM Provider" as Auth0
+
+
+ShippingAgent -> SistemaAPB : Uses system
+LogisticsOperator -> SistemaAPB : Uses system
+PortAuthority -> SistemaAPB : Uses system
+
+Frontend --> Auth0 : OAuth2/OIDC login & token exchange
+Auth0 --> Frontend : Redirect with ID/Access tokens
+
+Frontend --> API : REST calls with bearer token
+Backend --> Auth0 : Token validation / JWKS / UserInfo
+
+@enduml

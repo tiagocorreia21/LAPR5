@@ -1,0 +1,121 @@
+@startuml
+
+skinparam participant {
+		BackgroundColor #7ACFF5
+		BorderColor #000000
+}
+
+actor "System User" as User
+participant "SPA (Frontend)" as SPA
+participant "IAM Service" as IAM
+participant "AuthService" as AuthService
+participant "Backend API\n(/api/userrole)" as RoleAPI
+participant "NavigationComponent" as NavComponent
+
+== IAM Authentication ==
+
+activate User
+User -> SPA : Click "Login with IAM"
+deactivate User
+
+activate SPA
+SPA -> IAM : Authenticate user
+deactivate SPA
+
+activate IAM
+IAM --> SPA : JWT Token (authentication only)
+deactivate IAM
+
+== Automatic Role Loading ==
+
+activate SPA
+SPA -> AuthService : loginAndLoadRole(jwtToken)
+deactivate SPA
+
+activate AuthService
+AuthService -> AuthService : Store JWT token
+AuthService -> RoleAPI : GET /api/userrole/my-role\n(with JWT in header)
+deactivate AuthService
+
+activate RoleAPI
+RoleAPI -> RoleAPI : Extract userId from JWT
+RoleAPI -> RoleAPI : Query user role from database
+
+alt User has active role
+    RoleAPI --> AuthService : UserRoleDto\n(role, isActive=true, permissions)
+    deactivate RoleAPI
+    
+    activate AuthService
+    AuthService -> AuthService : Store role information
+    AuthService --> SPA : Role loaded successfully
+    deactivate AuthService
+    
+    activate SPA
+    SPA -> NavComponent : Initialize with loaded role
+    deactivate SPA
+    
+    activate NavComponent
+    NavComponent -> AuthService : getUserRole()
+    deactivate NavComponent
+    
+    activate AuthService
+    AuthService --> NavComponent : UserRole
+    deactivate AuthService
+    
+    activate NavComponent
+    NavComponent -> NavComponent : Filter menu items\nbased on role
+    NavComponent --> SPA : Render role-based menu
+    deactivate NavComponent
+    
+    activate SPA
+    SPA -> SPA : Navigate to /dashboard
+    SPA --> User : Display dashboard\nwith role-appropriate menu
+    deactivate SPA
+
+else User has no assigned role
+    activate RoleAPI
+    RoleAPI --> AuthService : 403 Forbidden\n("No active role assigned")
+    deactivate RoleAPI
+    
+    activate AuthService
+    AuthService -> AuthService : Clear stored data
+    AuthService --> SPA : Role loading failed\n(no role)
+    deactivate AuthService
+    
+    activate SPA
+    SPA -> SPA : Navigate to /access-denied?reason=no-role
+    SPA --> User : "No active role assigned to your account.\nPlease contact your administrator."
+    deactivate SPA
+
+else User role is inactive
+    activate RoleAPI
+    RoleAPI --> AuthService : 403 Forbidden\n("Role is inactive")
+    deactivate RoleAPI
+    
+    activate AuthService
+    AuthService -> AuthService : Clear stored data
+    AuthService --> SPA : Role loading failed\n(inactive role)
+    deactivate AuthService
+    
+    activate SPA
+    SPA -> SPA : Navigate to /access-denied?reason=inactive-role
+    SPA --> User : "Your role has been deactivated.\nPlease contact your administrator."
+    deactivate SPA
+
+else Network or server error
+    activate RoleAPI
+    RoleAPI --> AuthService : 500 Server Error / Network Error
+    deactivate RoleAPI
+    
+    activate AuthService
+    AuthService -> AuthService : Clear stored data
+    AuthService --> SPA : Role loading error
+    deactivate AuthService
+    
+    activate SPA
+    SPA -> SPA : Navigate to /login?error=role-load-failed
+    SPA --> User : "Failed to load user role.\nPlease try again."
+    deactivate SPA
+end
+
+@enduml

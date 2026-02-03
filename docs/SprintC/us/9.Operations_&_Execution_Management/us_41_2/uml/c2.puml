@@ -1,0 +1,22 @@
+﻿@startuml
+left to right direction
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "Uses the SPA to generate, preview and store Operation Plans.")
+
+System_Boundary(portPlatform, "Port Operations Platform") {
+    Container(spa, "SPA / UI", "Web SPA (Angular / TypeScript)", "Frontend used by Logistics Operators to select a day and algorithm, preview Operation Plans and confirm storage.")
+    Container(oemApi, "OEM Backend API", "TypeScript / Node.js", "Implements OEM Operation Plan use cases, coordinates VVN and Scheduling calls and persists Operation Plans in MongoDB.")
+    ContainerDb(oemDb, "OEM Database", "MongoDB", "Stores Operation Plans, their metadata and references to VVNs.")
+}
+
+Container(schedApi, "Scheduling & Planning API", "Service", "Provides scheduling algorithms to generate Operation Plans based on VVNs and constraints.")
+Container(vvnApi, "VVN / Core Backend", "C# ASP.NET Core Web API","Exposes Vessel Visit Notifications (VVNs) approved and scheduled for given days.")
+    
+Rel(operator, spa, "Uses to generate and store Operation Plans for a target day")
+Rel(spa, oemApi, "REST calls (generatePreview, confirmOperationPlans)")
+Rel(oemApi, vvnApi, "REST call to get VVNs scheduled for target day")
+Rel(oemApi, schedApi, "REST call to request daily schedule using VVNs and algorithm")
+Rel(oemApi, oemDb, "Reads/writes Operation Plans and metadata")
+
+@enduml

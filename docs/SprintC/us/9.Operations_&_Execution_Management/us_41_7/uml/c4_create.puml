@@ -1,0 +1,57 @@
+﻿@startuml
+title US417 - Create Vessel Visit Execution (VVE)
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA / UI" as UI
+participant "VveController" as Controller
+participant "VveService" as Service
+participant "VveRepository" as Repo
+participant "VVN API / Client" as VvnClient
+
+== Create VVE Request ==
+activate Operator
+Operator -> UI : Seleciona VVN e arrival time\nPOST /vves (VveCreateDTO)
+activate UI
+
+UI -> Controller : POST /api/vves\ncreateVve(VveCreateDTO)
+deactivate UI
+activate Controller
+
+Controller -> Service : createVve(VveCreateDTO, currentUserId)
+deactivate Controller
+activate Service
+
+== Validate & Load VVN ==
+Service -> Service : validate(VveCreateDTO)\n- vvnId obrigatório\n- actualArrivalTime válido
+
+Service -> VvnClient : getById(VveCreateDTO.vvnId)
+activate VvnClient
+VvnClient --> Service : VvnDTO (válido)
+deactivate VvnClient
+
+== Create & Persist VVE ==
+Service -> Service : criar VesselVisitExecution\n- gerar VveId\n- copiar VesselId da VVN\n- set actualArrivalTime\n- set createdByUserId\n- set status = IN_PROGRESS
+
+Service -> Repo : save(VesselVisitExecution)
+activate Repo
+Repo --> Service : VesselVisitExecution (persistido)
+deactivate Repo
+
+Service --> Controller : VveDTO (created)
+deactivate Service
+activate Controller
+
+Controller --> UI : HTTP 201 Created\n(VveDTO)
+deactivate Controller
+activate UI
+
+UI --> Operator : Mostrar mensagem de sucesso\n"VVE criada e marcada como IN PROGRESS"
+deactivate UI
+deactivate Operator
+
+@enduml

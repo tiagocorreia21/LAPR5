@@ -1,0 +1,137 @@
+﻿<div class="system-users-container">
+  <div class="page-header">
+    <h1>System Users Management</h1>
+    <button class="btn btn-primary" (click)="toggleCreateForm()">
+      <span *ngIf="!showCreateForm">+ Create New User</span>
+      <span *ngIf="showCreateForm">Cancel</span>
+    </button>
+  </div>
+
+  <!-- Success/Error Messages -->
+  <div *ngIf="success" class="alert alert-success">
+    {{ success }}
+  </div>
+  <div *ngIf="error" class="alert alert-error">
+    {{ error }}
+  </div>
+
+  <!-- Create User Form -->
+  <div *ngIf="showCreateForm" class="create-user-form">
+    <h2>Create New User</h2>
+    <form (ngSubmit)="createUser()">
+      <div class="form-group">
+        <label for="name">Full Name *</label>
+        <input
+          type="text"
+          id="name"
+          [(ngModel)]="newUser.name"
+          name="name"
+          required
+          placeholder="Enter user's full name"
+          class="form-control"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address *</label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="newUser.email"
+          name="email"
+          required
+          placeholder="user@example.com"
+          class="form-control"
+        />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="!newUser.name || !newUser.email || loading">
+          {{ loading ? 'Creating...' : 'Create User' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cancelCreate()">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading && !showCreateForm" class="loading">
+    <div class="spinner"></div>
+    <p>Loading users...</p>
+  </div>
+
+  <!-- Users Table -->
+  <div *ngIf="!loading && users.length > 0" class="users-table-container">
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users">
+          <td>{{ user.id }}</td>
+          <td>{{ user.name }}</td>
+          <td>{{ user.email }}</td>
+          <td>
+            <div *ngIf="user.status === 'PENDING'" class="role-selector">
+              <select
+                [(ngModel)]="user.role"
+                (change)="onRoleChange(user)"
+                class="form-control"
+              >
+                <option value="">Select Role...</option>
+                <option *ngFor="let role of availableRoles" [value]="role.value">
+                  {{ role.label }}
+                </option>
+              </select>
+            </div>
+            <span *ngIf="user.status !== 'PENDING'" class="role-badge" [ngClass]="'role-' + user.role.toLowerCase()">
+              {{ getRoleLabel(user.role) }}
+            </span>
+          </td>
+          <td>
+            <span class="status-badge" [ngClass]="'status-' + user.status.toLowerCase()">
+              {{ user.status }}
+            </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button
+                *ngIf="user.status === 'READY_TO_INVITE'"
+                class="btn btn-small btn-primary"
+                (click)="sendInvitation(user.id)"
+                [disabled]="loading"
+              >
+                Invite
+              </button>
+              <button
+                *ngIf="user.status === 'INVITED'"
+                class="btn btn-small btn-secondary"
+                disabled
+              >
+                Invitation Sent
+              </button>
+              <span *ngIf="user.status === 'ACTIVE'" class="text-success">
+                ✓ Active
+              </span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && users.length === 0" class="empty-state">
+    <p>No users found. Create your first user to get started.</p>
+  </div>
+</div>
+

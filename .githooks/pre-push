@@ -1,0 +1,37 @@
+#!/bin/sh
+# Pre-push hook wrapper - delegates to PowerShell script
+
+# Check if PowerShell is available
+if command -v pwsh >/dev/null 2>&1; then
+    # Use PowerShell Core (cross-platform)
+    exec pwsh -NoProfile -ExecutionPolicy Bypass -File "$(dirname "$0")/pre-push.ps1"
+elif command -v powershell >/dev/null 2>&1; then
+    # Use Windows PowerShell
+    exec powershell -NoProfile -ExecutionPolicy Bypass -File "$(dirname "$0")/pre-push.ps1"
+else
+    # Fallback: run tests directly with dotnet
+    echo "🔍 Running pre-push checks..."
+    
+    cd "$(git rev-parse --show-toplevel)" || exit 1
+    
+    echo "📦 Building solution..."
+    dotnet build LEI-SEM5-PI-2025-26-3DI-05-1.sln --configuration Release --verbosity minimal
+    
+    if [ $? -ne 0 ]; then
+        echo "❌ Build failed! Push rejected."
+        exit 1
+    fi
+    
+    echo "✅ Build succeeded!"
+    echo "🧪 Running tests..."
+    
+    dotnet test LEI-SEM5-PI-2025-26-3DI-05-1.sln --configuration Release --verbosity minimal --no-build
+    
+    if [ $? -ne 0 ]; then
+        echo "❌ Tests failed! Push rejected."
+        exit 1
+    fi
+    
+    echo "✅ All tests passed!"
+fi
+

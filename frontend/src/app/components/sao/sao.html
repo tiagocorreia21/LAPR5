@@ -1,0 +1,182 @@
+<div class="page">
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Language toggle -->
+    <div class="language-toggle">
+      <a href="#">PT</a> | <a href="#">EN</a>
+    </div>
+
+    <!-- Content area -->
+    <section class="content-area">
+
+      <!-- Initial view - no option selected -->
+      @if (currentView === 'none') {
+        <div class="view-container">
+          <div class="welcome-message">
+            <p>Select option:</p>
+            <div class="option-buttons">
+              <button class="option-btn" (click)="showList()">
+                <span class="icon">📋</span>
+                <span class="text">List Shipping Agent Organizations</span>
+              </button>
+              <button class="option-btn" (click)="showRegister()">
+                <span class="icon">➕</span>
+                <span class="text">Register New Shipping Agent Organization</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- List view -->
+      @if (currentView === 'list') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Shipping Agent Organization List</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          @if (loading) {
+            <p class="loading-message">Loading organizations...</p>
+          } @else if (shippingAgentOrganizations.length > 0) {
+            <div class="sao-grid">
+              @for (sao of shippingAgentOrganizations; track sao.id || $index) {
+                <div class="sao-card">
+                  <div class="sao-card-header">
+                    <h3>{{ sao.legalName }}</h3>
+                    @if (sao.alternativeName) {
+                      <span class="alternate-name">({{ sao.alternativeName }})</span>
+                    }
+                  </div>
+                  <div class="sao-card-body">
+                    <div class="sao-field">
+                      <label>Identifier:</label>
+                      <span>{{ sao.identifier }}</span>
+                    </div>
+                    <div class="sao-field">
+                      <label>Street:</label>
+                      <span>{{ sao.street }}</span>
+                    </div>
+                    <div class="sao-field">
+                      <label>Postal Code:</label>
+                      <span>{{ sao.postalCode }}</span>
+                    </div>
+                    <div class="sao-field">
+                      <label>Tax Number:</label>
+                      <span>{{ sao.taxNumber }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">No shipping agent organization was found.</p>
+          }
+        </div>
+      }
+
+      <!-- Register view -->
+      @if (currentView === 'register') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Register new Shipping Agent Organization</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          <form class="register-form" (ngSubmit)="onSubmit()" #saoForm="ngForm">
+            <div class="form-group">
+              <label for="legalName">Legal Name*</label>
+              <input
+                type="text"
+                id="legalName"
+                name="legalName"
+                [(ngModel)]="newSao.legalName"
+                required
+                placeholder="Type the legal name for the new Shipping Agent Organization:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="alternativeName">Alternative Name</label>
+              <input
+                type="text"
+                id="alternativeName"
+                name="alternativeName"
+                [(ngModel)]="newSao.alternativeName"
+                placeholder="Type the alternative name for the Shipping Agent Organization"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="identifier">Identifier *</label>
+              <input
+                type="text"
+                id="identifier"
+                name="identifier"
+                [(ngModel)]="newSao.identifier"
+                required
+                placeholder="Type the identifier:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="street">Street *</label>
+              <input
+                type="text"
+                id="street"
+                name="street"
+                [(ngModel)]="newSao.street"
+                required
+                placeholder="Type the street:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="postalCode">Postal Code *</label>
+              <input
+                type="text"
+                id="postalCode"
+                name="postalCode"
+                [(ngModel)]="newSao.postalCode"
+                required
+                placeholder="Type the Postal Code:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="taxNumber">Tax Number *</label>
+              <input
+                type="text"
+                id="taxNumber"
+                name="taxNumber"
+                [(ngModel)]="newSao.taxNumber"
+                required
+                placeholder="Type the tax number:"
+              />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-submit" [disabled]="!saoForm.form.valid || submitting">
+                {{ submitting ? 'registering...' : 'Register' }}
+              </button>
+              <button type="button" class="btn-cancel" (click)="resetForm(saoForm)">
+                Limpar
+              </button>
+            </div>
+
+            @if (successMessage) {
+              <div class="alert alert-success">{{ successMessage }}</div>
+            }
+            @if (errorMessage) {
+              <div class="alert alert-error">{{ errorMessage }}</div>
+            }
+          </form>
+        </div>
+      }
+    </section>
+  </main>
+</div>

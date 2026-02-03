@@ -1,0 +1,26 @@
+﻿@startuml
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "APRAM Infrastructure" {
+  
+  node "Web Server" as Web {
+    component "Visualization (UI)" as UI
+  }
+
+  node "Application Server" as App {
+    component "Backend" as Backend
+  }
+
+  node "Database Server" as DB {
+    database "APB Database" as Database
+  }
+}
+
+UI --> Backend : HTTPS / REST API
+Backend --> Database : Docker + PostgreSQL
+
+@enduml

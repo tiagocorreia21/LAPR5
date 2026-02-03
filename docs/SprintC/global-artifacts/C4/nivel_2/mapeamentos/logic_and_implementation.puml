@@ -1,0 +1,98 @@
+@startuml
+
+title Maping Logic View - Implementation View Level 2 - C4 Model
+
+top to bottom direction
+
+skinparam title {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+}
+
+'=======================================================================================================================
+
+' Logic View
+
+skinparam linetype ortho
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+circle "API1" as API1
+circle "API2" as API2
+circle "API3" as API3
+circle "UI" as UI
+
+node "<<component>>\n<<system (C4)>>\nSistema APB" as SistemaAPB {
+
+  node "<<component>>\n       Data" as Data
+  node "<<component>>\n Visualization" as Visualization
+  node "<<component>>\nPlanning Module" as PlanningModule
+  node "<<component>>\nOEM Module" as OemModule 
+
+  Visualization --- OemModule
+  Visualization --- Data
+  Visualization --- PlanningModule
+  
+  PlanningModule - Data
+  OemModule -- Data
+}
+
+Visualization -up- UI
+Data -up- API1
+PlanningModule -- API2
+OemModule -- API3
+
+'=======================================================================================================================
+
+' Implementation View
+
+circle "API_1" as API_1
+circle "API_2" as API_2
+circle "API_3" as API_3
+circle "UI_1" as UI_1
+
+node "System" {
+
+  node "Frontend"
+
+  node "Backend" 
+  node "Planning"
+  node "OEM"
+  
+  node "Database1"
+  node "Database2"
+  
+  Frontend -> Backend
+  Frontend -> Planning
+  Frontend -> OEM
+  
+  Planning -> Backend
+  
+  OEM --> Backend
+  OEM -right-> "Database2"
+  
+  Backend --> Database1
+}
+
+Frontend -up- UI_1
+Backend -- API_1
+Planning - API_2
+OEM -- API_3
+
+node "Auth0 IAM Provider" as IAM
+
+'Frontend --> IAM
+
+'=======================================================================================================================
+
+Data ..> Backend: <<manifest>>
+Visualization ..> Frontend: <<manifest>>
+PlanningModule ..> Planning: <<manifest>>
+OemModule ..> OEM: <<manifest>>
+
+@enduml

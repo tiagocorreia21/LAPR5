@@ -1,0 +1,18 @@
+{
+  "method": "genetic",
+  "multiCranes": 0,
+  "vessels": [
+    { "id": "zeus",       "arrival": 6,  "departure": 63,  "unload": 10, "load": 16 },
+    { "id": "poseidon",   "arrival": 23, "departure": 50,  "unload": 9,  "load": 7  },
+    { "id": "marenostrum","arrival": 8,  "departure": 40,  "unload": 5,  "load": 12 },
+    { "id": "nautilus",   "arrival": 10, "departure": 30,  "unload": 0,  "load": 8  },
+    { "id": "floating",   "arrival": 36, "departure": 70,  "unload": 12, "load": 0  }
+  ],
+  "gaParams": {
+    "population_size": 50,
+    "generations": 30,
+    "prob_crossover": 0.7,
+    "prob_mutation": 0.1,
+    "time_limit_seconds": 30
+  }
+}

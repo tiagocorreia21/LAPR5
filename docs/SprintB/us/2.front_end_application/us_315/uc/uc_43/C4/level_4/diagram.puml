@@ -1,0 +1,65 @@
+@startuml
+
+actor User
+
+participant "SAR Component" as SAR
+participant "SAr Service" as Service
+participant "Backend API" as API
+database "Database" as DB
+
+User -> SAR : trigger action (choose flow)
+
+alt GET \- fetch SAR
+
+  SAR -> Service : requestSarData(params)
+  
+  Service -> API : GET /api/ShippingAgentRepresentative
+  
+  API -> DB : SELECT ...
+  
+  DB --> API : results
+  
+  API --> Service : 200 OK (JSON)
+  
+  Service --> SAR : data
+  
+  SAR --> User : render UI
+  
+else POST \- create SAR
+
+  User -> SAR : fill form / submit new SAR
+  
+  SAR -> Service : createSar(payload)
+  
+  Service -> API : POST /api/ShippingAgentRepresentative (JSON body)
+  
+  API -> DB : INSERT ... (persist new record)
+  
+  DB --> API : inserted id / row
+  
+  API --> Service : 201 Created (Location: /api/ShippingAgentRepresentative/{id}, body)
+  
+  Service --> SAR : created(resource)
+  
+  SAR --> User : show success / navigate to detail
+  
+else UPDATE \- modify SAR
+
+  User -> SAR : open edit / submit changes
+  
+  SAR -> Service : updateSao(id, payload)
+  
+  Service -> API : PUT /api/sao/{id}  
+  
+  API -> DB : UPDATE ... WHERE id = {id}
+  
+  DB --> API : rows affected / updated row
+  
+  API --> Service : 200 OK (updated resource)
+  
+  Service --> SAR : updated(resource)
+  
+  SAR --> User : show updated data / confirmation
+end
+
+@enduml

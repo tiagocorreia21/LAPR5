@@ -1,0 +1,55 @@
+{
+  "method": "auto",
+  "timeLimitSeconds": 1.0,
+  "docks": [
+    {
+      "dockId": "A1",
+      "size": 50,
+      "cranes": 3,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "zeus",       "arrival": 6,  "departure": 63,  "unload": 10, "load": 16 },
+        { "id": "poseidon",   "arrival": 23, "departure": 50,  "unload": 9,  "load": 7  },
+        { "id": "marenostrum","arrival": 8,  "departure": 40,  "unload": 5,  "load": 12 }
+      ]
+    },
+    {
+      "dockId": "B2",
+      "size": 80,
+      "cranes": 2,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "nautilus",   "arrival": 10, "departure": 30,  "unload": 0,  "load": 8  },
+        { "id": "floating",   "arrival": 36, "departure": 70,  "unload": 12, "load": 0  },
+        { "id": "atlantis",   "arrival": 5,  "departure": 55,  "unload": 7,  "load": 9  }
+      ]
+    },
+    {
+      "dockId": "C3",
+      "size": 60,
+      "cranes": 4,
+      "multiCranes": 1,
+      "method": "bruteforce",
+      "vessels": [
+        { "id": "titan",      "arrival": 5,  "departure": 50,  "unload": 8,  "load": 10 },
+        { "id": "olympus",    "arrival": 15, "departure": 45,  "unload": 6,  "load": 5  },
+        { "id": "argo",       "arrival": 20, "departure": 60,  "unload": 4,  "load": 7  }
+      ]
+    },
+    {
+      "dockId": "D4",
+      "size": 100,
+      "cranes": 5,
+      "multiCranes": 1,
+      "method": "genetic",
+      "timeLimitSeconds": 2.0,
+      "vessels": [
+        { "id": "hercules",   "arrival": 0,  "departure": 80,  "unload": 15, "load": 20 },
+        { "id": "achilles",   "arrival": 10, "departure": 70,  "unload": 12, "load": 14 },
+        { "id": "odysseus",   "arrival": 20, "departure": 90,  "unload": 10, "load": 18 },
+        { "id": "perseus",    "arrival": 25, "departure": 85,  "unload": 8,  "load": 12 },
+        { "id": "theseus",    "arrival": 30, "departure": 100, "unload": 11, "load": 16 }
+      ]
+    }
+  ]
+}

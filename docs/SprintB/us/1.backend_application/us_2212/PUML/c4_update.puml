@@ -1,0 +1,53 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "ResourceController" as Controller
+participant "ResourceService" as Service
+participant "ResourceRepository" as Repo
+
+== Update Resource ==
+activate Officer
+Officer -> UI : HTTP PUT /resource/{id} (ResourceDTO)
+activate UI
+
+UI -> Controller : updateResource(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateResource(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validateUpdate(dto)\n• resorcesId \n • description \n• OperacionalCapacity \n• ResourceStatus
+
+Service -> Repo : findById(id)
+activate Repo
+Repo --> Service : Resource
+deactivate Repo
+
+Service -> Service : update Resource operational constraints
+
+Service -> Repo : save(Resource)
+activate Repo
+Repo --> Service : Resource updated
+deactivate Repo
+
+Service --> Controller : success(ResourceDTO)
+deactivate Service
+activate Controller
+'HTTP 200 OK - > “A requisição foi bem-sucedida.”
+Controller --> UI : HTTP 200 OK (ResourceDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success
+deactivate UI
+deactivate Officer
+
+@enduml

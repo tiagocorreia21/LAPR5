@@ -1,0 +1,21 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "LogisticsUser with LOGISTICS_OPERATOR role")
+System_Boundary(oem, "OEM Module") {
+    Container(spa, "SPA", "Angular 17+ Standalone", "VveHistoryModule with table/timeline views, filters, search bar, CSV export, efficiency display")
+    Container(api, "OEM API", "Node.js/Express/TypeScript/TypeDI", "VVE query service with filtering (dateFrom, dateTo, vvnId, status) and Result monad")
+    ContainerDb(db, "OEM Database", "MongoDB/Mongoose", "Persist VVE aggregates with timestamps and metrics")
+}
+
+' Relationships - Query and Display
+operator -> spa : view VVE history with filters and search
+spa -> api : GET /vesselVisitExecutions?dateFrom=...&dateTo=...&vvnId=...&status=...
+api -> db : query all VVEs (findAll())
+db -> api : return VVE aggregates
+api -> api : apply in-memory filters\n• date range on actualArrival\n• vvnId partial match\n• status exact match
+api -> api : map aggregates to DTOs with VesselVisitExecutionMap
+api -> spa : return IVesselVisitExecutionDTO[] with metrics
+spa -> spa : client-side filtering (dateFrom, dateTo, vesselFilter, statusFilter)\napply SearchBarComponent filters\ntoggle viewMode (table/timeline)
+spa -> operator : display VVEs with status badges, formatted durations, efficiency percentages, CSV export
+@enduml

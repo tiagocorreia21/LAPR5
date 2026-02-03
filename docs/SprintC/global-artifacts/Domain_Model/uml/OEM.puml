@@ -1,0 +1,280 @@
+﻿@startuml
+title OEM – Operations & Execution Management (Sprint C)
+
+top to bottom direction
+
+skinparam class {
+  BackgroundColor<<Shared Reference>> #FFDBBB
+  BorderColor<<Shared Reference>> #000000
+  BackgroundColor<<Value Object>> #E8F5E9
+  BorderColor<<Value Object>> #2E7D32
+  BackgroundColor<<Aggregate Root>> #BBDEFB
+  BorderColor<<Aggregate Root>> #0D47A1
+  BackgroundColor<<Entity>> #FFF9C4
+  BorderColor<<Entity>> #F57F17
+}
+
+'======================================================================================================================
+' OEM – OPERATIONS & EXECUTION MANAGEMENT (SPRINT C)
+'======================================================================================================================
+
+
+  ' ---------------------------------------------
+  ' OPERATION PLANNING AGGREGATE (OperationPlan)
+  ' ---------------------------------------------
+  package "Operation Planning " <<aggregate>> {
+
+    enum AlgorithmType <<value object>> {
+      EAT
+      SPT
+    }
+
+    enum PlanStatus <<value object>> {
+      DRAFT
+      SCHEDULED
+      IN_PROGRESS
+      COMPLETED
+      CANCELLED
+    }
+
+    enum OperationType <<value object>> {
+      LOADING
+      UNLOADING
+    }
+
+    class OperationPlan <<Aggregate>> <<Root>> {
+      - planID: Identity
+      - date: Date
+      - algorithmUsed: AlgorithmType
+      - creationTimestamp: DateTime
+    }
+
+    class PlannedOperation <<Entity>> {
+      - operationID: Identity
+      - operationType: OperationType
+      - sequenceOrder: Integer
+      - estimatedDurationMinutes: Integer
+    }
+
+    class TimeWindow <<Shared Reference>> {}
+  
+    class CraneID <<value object>> {
+      - craneId: Identity
+    }
+    class StaffID <<value object>> {
+      - staffId: Identity
+    }
+    class ContainerID <<value object>> {
+      - containerId: String
+    }
+
+    OperationPlan *-- "0..*" PlannedOperation : contains
+    OperationPlan --> PlanStatus
+    PlannedOperation --> OperationType
+    PlannedOperation "1" --* "1" TimeWindow
+    PlannedOperation ..> CraneID : uses
+    PlannedOperation ..> StaffID : uses
+    PlannedOperation ..> ContainerID : handles
+  }
+
+  ' ---------------------------------------------
+  ' VESSEL VISIT EXECUTION AGGREGATE (VesselVisitExecution)
+  ' ---------------------------------------------
+  package "Vessel Visit Execution " <<aggregate>> {
+
+    enum ExecutionStatus <<value object>> {
+      IN_PROGRESS
+      COMPLETED
+      SUSPENDED
+      CANCELLED
+    }
+
+    class VesselVisitExecution <<Aggregate>> <<Root>> {
+      - executionID: Identity
+      - status: ExecutionStatus
+    }
+
+    class ActualArrivalTime <<value object>> {
+      - timestamp: DateTime
+    }
+
+    class ActualBerthTime <<value object>> {
+      - timestamp: DateTime
+    }
+
+    class ActualUnberthTime <<value object>> {
+      - timestamp: DateTime
+    }
+
+    class ActualDepartureTime <<value object>> {
+      - timestamp: DateTime
+    }
+
+    
+
+    class ExecutionMetrics <<value object>> {
+      - totalTurnaroundTime: Integer
+      - berthOccupancyTime: Integer
+      - waitingTimeForBerthing: Integer
+      - arrivalDelay: Integer
+      - departureDelay: Integer
+      - operationDelays: Integer
+    }
+
+    class VesselVisitNotificationID <<value object>> {
+      - vvnId: Identity
+    }
+
+    VesselVisitExecution "1" --* "1" ActualArrivalTime
+    VesselVisitExecution "1" --* "1" ActualBerthTime
+    VesselVisitExecution "1" --* "1" ActualUnberthTime
+    VesselVisitExecution "1" --* "1" ActualDepartureTime
+    VesselVisitExecution "1" --* "1" ExecutionMetrics
+    VesselVisitExecution --> ExecutionStatus
+    VesselVisitExecution "1" --* "1" VesselVisitNotificationID
+    VesselVisitExecution "1" --* "0..1" OperationPlan
+  }
+
+  ' ---------------------------------------------
+  ' INCIDENT MANAGEMENT AGGREGATE (Incident)
+  ' ---------------------------------------------
+  package "Incident Management " <<aggregate>> {
+
+    enum IncidentSeverity <<value object>> {
+      MINOR
+      MAJOR
+      CRITICAL
+    }
+
+    enum IncidentStatus <<value object>> {
+      ACTIVE
+      RESOLVED
+    }
+
+    class Incident <<Aggregate>> <<Root>> {
+      - incidentID: Identity
+      - title: String
+      - description: String
+    }
+
+    class TimeWindow <<Shared Reference>> {}
+   
+    class AffectedVVEList <<value object>> {
+      - vveIDs: List<Identity>
+    }
+
+    Incident "1" --* "1" TimeWindow
+    Incident --> IncidentStatus
+    Incident --> IncidentSeverity
+    Incident "1" --* "1" AffectedVVEList
+  }
+
+  ' ---------------------------------------------
+  ' INCIDENT TYPE AGGREGATE (IncidentType)
+  ' ---------------------------------------------
+  package "Incident Type " <<aggregate>> {
+
+    class IncidentType <<Aggregate>> <<Root>> {
+      - incidentTypeID: Identity
+      - code: String
+      - name: String
+    }
+
+    class HierarchyParentID <<value object>> {
+      - parentId: Identity
+    }
+
+    IncidentType "1" --> "0..1" HierarchyParentID
+  }
+
+    Incident "1" --> "1" IncidentType
+
+  ' ---------------------------------------------
+  ' COMPLEMENTARY TASKS AGGREGATE (ComplementaryTask)
+  ' ---------------------------------------------
+  package "Complementary Tasks " <<aggregate>> {
+
+    enum TaskStatus <<value object>> {
+      ONGOING
+      COMPLETED
+    }
+
+    enum TaskImpact <<value object>> {
+      PARALLEL
+      SUSPENDS_OPERATIONS
+    }
+
+    class ComplementaryTask <<Aggregate>> <<Root>> {
+      - taskID: Identity
+      - responsibleTeam: String
+    }
+
+    class TimeWindow <<Shared Reference>> {}
+    
+    class TaskCategoryID <<value object>> {
+      - categoryId: Identity
+    }
+
+    ComplementaryTask --> TaskStatus
+    ComplementaryTask --> TaskImpact
+    ComplementaryTask "1" --* "1" TimeWindow
+    ComplementaryTask "1" --* "1" TaskCategoryID
+  }
+
+  ' ---------------------------------------------
+  ' COMPLEMENTARY TASK CATEGORY AGGREGATE (ComplementaryTaskCategory)
+  ' ---------------------------------------------
+  package "Complementary Task Category " <<aggregate>> {
+
+    class ComplementaryTaskCategory <<Aggregate>> <<Root>> {
+      - categoryID: Identity
+      - code: String
+      - name: String
+      - description: String
+    }
+  }
+
+
+'======================================================================================================================
+' SHARED AGGREGATE (Reused from Domain Model)
+'======================================================================================================================
+
+package "Shared " <<aggregate>> {
+  class Shared <<Aggregate>> <<Root>> {}
+
+  class Name <<value object>> {
+    - name: String
+  }
+
+  class TimeWindow <<value object>> {
+    - startTime: DateTime
+    - endTime: DateTime
+  }
+
+  Shared --> Name
+  Shared --> TimeWindow
+}
+
+'======================================================================================================================
+' GLOBAL RELATIONS BETWEEN AGGREGATES (BUSINESS RULES)
+'======================================================================================================================
+
+
+' Incidents affect one or more Vessel Visit Executions
+Incident --> "1..*" VesselVisitExecution : impacts
+
+' Complementary Tasks belong to a specific VVE
+ComplementaryTask -> "1" VesselVisitExecution : performedDuring
+
+' Complementary Tasks are categorized by Task Category
+ComplementaryTask --> "1" ComplementaryTaskCategory : categorizedBy
+
+' Shared Value Objects Usage
+"Operation Planning " --> Shared : uses TimeWindow
+"Vessel Visit Execution " --> Shared : uses TimeWindow
+"Incident Management " --> Shared : uses TimeWindow
+"Complementary Tasks " --> Shared : uses TimeWindow
+
+
+
+@enduml

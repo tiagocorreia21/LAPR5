@@ -1,0 +1,60 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "StorageAreaController" as Controller
+participant "StorageAreaService" as Service
+participant "StorageAreaRepository" as Repo
+
+== Create Storage Area ==
+activate Officer
+Officer -> UI : HTTP Request /storageareas (StorageAreaDTO)
+activate UI
+
+UI -> Controller : createStorageArea(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : createStorageArea(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validate(dto)\n• uniqueness (ID)\n• storage type (YARD/WAREHOUSE)\n• capacity constraints\n• location
+
+Service -> Repo : existsByID(dto.ID)
+activate Repo
+Repo --> Service : false
+deactivate Repo
+
+Service -> Service : map DTO to StorageArea entity
+
+Service -> Repo : save(StorageArea)
+activate Repo
+Repo --> Service : StorageArea saved
+deactivate Repo
+
+Service -> Service : associate assigned docks (if any)
+
+Service -> Repo : saveAssignedDocks(StorageArea.AssignedDocks)
+activate Repo
+Repo --> Service : saved
+deactivate Repo
+
+Service --> Controller : success(StorageAreaDTO)
+deactivate Service
+activate Controller
+'HTTP 201 CREATED - > "O recurso foi criado com sucesso."
+Controller --> UI : HTTP 201 Created (StorageAreaDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success 
+deactivate UI
+deactivate Officer
+
+@enduml

@@ -1,0 +1,17 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "PortUser")
+
+System_Boundary(system, "Port Management System") {
+    Container(ui, "UI", "Web", "Interface to generate and preview operation plans")
+    Container(backend, "Backend Application", "C# ASP.NET Core", "Processes generation and storage of operation plans")
+    ContainerDb(db, "Database", "Docker + PostgreSQL", "Persists generated operation plans")
+}
+
+' Relations
+operator -> ui : use to generate/preview plans
+ui -> backend : REST calls (generatePlans / confirmPlans)
+backend -> db : read/write operation plans
+
+@enduml

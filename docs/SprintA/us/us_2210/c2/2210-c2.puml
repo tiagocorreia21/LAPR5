@@ -1,0 +1,17 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Shipping Agent Representative", "PortUser with privileges to view the status of all Vessel Visit Notifications")
+System_Boundary(system, "Port Management System") {
+    Container(ui, "VVN Dashboard UI", "Web", "Web UI to list, filter and view Vessel Visit Notifications")
+    Container(backend, "VVN API", "C# ASP.NET Core", "Provides endpoints to search and read VVNs, enforces visibility rules")
+    ContainerDb(db, "VVN DB", "PostgreSQL", "Stores VesselVisitNotification records and indexes for efficient queries")
+}
+
+
+' Relations
+operator -> ui : open/create/update/search vessel visit notifications
+ui -> backend : REST calls (POST /api/vvns, PUT /api/vvns/{id}, GET /api/vvns)
+backend -> db : read/write VesselVisitNotification records
+
+@enduml

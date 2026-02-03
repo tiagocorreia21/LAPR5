@@ -1,0 +1,132 @@
+<div class="profile-container">
+  <div class="profile-header">
+    <button class="btn-back" (click)="goBack()">
+      <i class="fa fa-arrow-left"></i> {{ t('back') }}
+    </button>
+    <h1><i class="fa fa-user-circle"></i> {{ t('userProfile') }}</h1>
+    <p class="subtitle">{{ t('viewAndEditProfile') }}</p>
+  </div>
+
+  <div class="profile-content">
+    <div class="profile-card">
+      <div class="profile-avatar">
+        <div class="avatar-circle">
+          <i class="fa fa-user"></i>
+        </div>
+        <h2>{{ userProfile.name }}</h2>
+        <span class="role-badge">{{ getRoleDisplayName(userProfile.role) }}</span>
+      </div>
+
+      <div class="profile-info">
+        @if (!isEditing) {
+          <div class="info-section">
+            <h3>{{ t('personalInformation') }}</h3>
+            <div class="info-grid">
+              <div class="info-item">
+                <i class="fa fa-user"></i>
+                <div>
+                  <span class="label">{{ t('fullName') }}</span>
+                  <span class="value">{{ userProfile.name }}</span>
+                </div>
+              </div>
+
+              <div class="info-item">
+                <i class="fa fa-envelope"></i>
+                <div>
+                  <span class="label">{{ t('email') }}</span>
+                  <span class="value">{{ userProfile.email }}</span>
+                </div>
+              </div>
+
+              <div class="info-item">
+                <i class="fa fa-phone"></i>
+                <div>
+                  <span class="label">{{ t('phone') }}</span>
+                  <span class="value">{{ userProfile.phone }}</span>
+                </div>
+              </div>
+
+              <div class="info-item">
+                <i class="fa fa-briefcase"></i>
+                <div>
+                  <span class="label">{{ t('position') }}</span>
+                  <span class="value">{{ userProfile.position }}</span>
+                </div>
+              </div>
+
+              <div class="info-item">
+                <i class="fa fa-building"></i>
+                <div>
+                  <span class="label">{{ t('department') }}</span>
+                  <span class="value">{{ userProfile.department }}</span>
+                </div>
+              </div>
+
+              <div class="info-item">
+                <i class="fa fa-shield"></i>
+                <div>
+                  <span class="label">{{ t('role') }}</span>
+                  <span class="value">{{ getRoleDisplayName(userProfile.role) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="profile-actions">
+            <button class="btn btn-primary" (click)="enableEdit()">
+              <i class="fa fa-edit"></i> {{ t('editProfile') }}
+            </button>
+          </div>
+        }
+
+        @if (isEditing) {
+          <div class="edit-section">
+            <h3>{{ t('editProfile') }}</h3>
+            <form class="edit-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="name">{{ t('fullName') }} *</label>
+                  <input type="text" id="name" [(ngModel)]="userProfile.name" name="name" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="email">{{ t('email') }} *</label>
+                  <input type="email" id="email" [(ngModel)]="userProfile.email" name="email" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="phone">{{ t('phone') }} *</label>
+                  <input type="tel" id="phone" [(ngModel)]="userProfile.phone" name="phone" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="position">{{ t('position') }}</label>
+                  <input type="text" id="position" [(ngModel)]="userProfile.position" name="position">
+                </div>
+
+                <div class="form-group">
+                  <label for="department">{{ t('department') }}</label>
+                  <input type="text" id="department" [(ngModel)]="userProfile.department" name="department">
+                </div>
+
+                <div class="form-group">
+                  <label>{{ t('role') }}</label>
+                  <input type="text" [value]="getRoleDisplayName(userProfile.role)" disabled>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-primary" (click)="saveProfile()">
+                  <i class="fa fa-save"></i> {{ t('save') }}
+                </button>
+                <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+                  <i class="fa fa-times"></i> {{ t('cancel') }}
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,12 @@
+﻿@startuml
+left to right direction
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(officer, "Port Authority Officer", "PortUser")
+System(system, "Port Management System")
+
+Rel(system, officer, "1. Displays pending notifications for review")
+Rel(officer, system, "2. Approves or rejects the notification (assigns dock or provides reason)")
+Rel(system, officer, "3. Confirms the decision was processed")
+
+@enduml

@@ -1,0 +1,54 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "VesselTypeController" as Controller
+participant "VesselTypeService" as Service
+participant "VesselTypeRepository" as Repo
+
+== Update Vessel Type ==
+activate Officer
+Officer -> UI : HTTP PUT /vessel-types/{name} (VesselTypeDTO)
+activate UI
+
+UI -> Controller : updateVesselType(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateVesselType(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validateUpdate(dto)\n• capacity constraints\n• operational constraints\n• name immutability
+
+Service -> Repo : findByName(dto.name)
+activate Repo
+Repo --> Service : VesselType
+deactivate Repo
+
+Service -> Service : update VesselType attributes
+Service -> Service : update OperationalConstraints
+
+Service -> Repo : save(VesselType)
+activate Repo
+Repo --> Service : VesselType updated
+deactivate Repo
+
+Service --> Controller : success(VesselTypeDTO)
+deactivate Service
+activate Controller
+'HTTP 200 OK - > "A requisição foi bem-sucedida."
+Controller --> UI : HTTP 200 OK (VesselTypeDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success
+deactivate UI
+deactivate Officer
+
+@enduml

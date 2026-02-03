@@ -1,0 +1,133 @@
+﻿<div class="page">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <img src="assets/images/logo_bilbaoport.png" alt="Bilbao Port logo" />
+      <div class="brand">
+        <span class="org">Bilbao Port</span>
+        <span class="role">Shipping Agent</span>
+      </div>
+    </div>
+    <nav class="menu">
+      <a class="menu-item active" href="javascript:void(0)">
+        <img class="menu-icon" src="assets/images/icons/dashboard.png" alt="Dashboard" />
+        <span class="menu-label">Dashboard</span>
+      </a>
+      <a class="menu-item" routerLink="/shipping-agent/visits">
+        <img class="menu-icon" src="assets/images/icons/location-mark.png" alt="Visits" />
+        <span class="menu-label">Visits</span>
+      </a>
+      <a class="menu-item" routerLink="/shipping-agent/organizations">
+        <img class="menu-icon" src="assets/images/icons/organization.png" alt="Organizations" />
+        <span class="menu-label">Organizations</span>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Hero / dashboard area -->
+    <section class="hero">
+      <h1>Shipping Agent Representative Dashboard</h1>
+
+      <!-- Statistics Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🚢</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ activeVisits }}</div>
+            <div class="stat-label">Active Visits</div>
+          </div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ pendingApprovals }}</div>
+            <div class="stat-label">Pending Approval</div>
+          </div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-icon">✅</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ approvedToday }}</div>
+            <div class="stat-label">Approved Today</div>
+          </div>
+        </div>
+        <div class="stat-card info">
+          <div class="stat-icon">📝</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ inProgressVisits }}</div>
+            <div class="stat-label">In Progress</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Access Modules -->
+      <div class="section-header">
+        <h2>Quick Access</h2>
+        <p>Manage vessel visit notifications and operations</p>
+      </div>
+
+      <div class="quick-access-grid">
+        <div *ngFor="let module of quickAccessModules"
+             class="module-card"
+             [class.priority]="module.priority"
+             [routerLink]="module.route">
+          <div class="module-header">
+            <span class="module-icon">{{ module.icon }}</span>
+            <span *ngIf="module.badge" class="module-badge">{{ module.badge }}</span>
+          </div>
+          <h3>{{ module.title }}</h3>
+          <p>{{ module.description }}</p>
+          <div class="module-footer">
+            <span class="module-link">Access Module →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="section-header">
+        <h2>Recent Activity</h2>
+        <button class="btn-view-all" (click)="navigateToVisits()">View All</button>
+      </div>
+
+      <div class="activity-feed">
+        <div *ngFor="let activity of recentActivities"
+             class="activity-item"
+             [class.status-approved]="activity.status === 'approved'"
+             [class.status-pending]="activity.status === 'pending'"
+             [class.status-in-progress]="activity.status === 'in-progress'">
+          <div class="activity-icon">
+            <span *ngIf="activity.status === 'approved'">✅</span>
+            <span *ngIf="activity.status === 'pending'">⏳</span>
+            <span *ngIf="activity.status === 'in-progress'">📝</span>
+          </div>
+          <div class="activity-content">
+            <div class="activity-title">{{ activity.action }}</div>
+            <div class="activity-details">
+              <span class="vessel-name">{{ activity.vessel }}</span>
+              <span class="activity-time">{{ activity.time }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-actions-section">
+        <button class="action-btn primary" (click)="navigateToCreateVisit()">
+          <i class="icon">➕</i>
+          <span>Create New Visit Notification</span>
+        </button>
+        <button class="action-btn secondary" (click)="navigateToInProgress()">
+          <i class="icon">✏️</i>
+          <span>Manage In-Progress Visits</span>
+        </button>
+        <button class="action-btn tertiary" (click)="navigateToVisits()">
+          <i class="icon">📋</i>
+          <span>View All Visits</span>
+        </button>
+      </div>
+    </section>
+  </main>
+</div>
+

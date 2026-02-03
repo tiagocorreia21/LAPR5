@@ -1,0 +1,101 @@
+{
+  "method": "auto",
+  "timeLimitSeconds": 2.0,
+  "docks": [
+    {
+      "dockId": "A1",
+      "size": 100,
+      "cranes": 6,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "zeus",        "arrival": 0,  "departure": 70, "unload": 30, "load": 25 },
+        { "id": "poseidon",    "arrival": 10, "departure": 110, "unload": 25, "load": 20 },
+        { "id": "marenostrum", "arrival": 20, "departure": 100, "unload": 20, "load": 18 },
+        { "id": "atlantis",    "arrival": 30, "departure": 90,  "unload": 18, "load": 15 },
+        { "id": "neptune",     "arrival": 40, "departure": 80,  "unload": 15, "load": 12 },
+        { "id": "triton",      "arrival": 50, "departure": 70,  "unload": 12, "load": 10 },
+        { "id": "aquarius",    "arrival": 60, "departure": 65,  "unload": 10, "load": 8 }
+      ]
+    },
+    {
+      "dockId": "B2",
+      "size": 100,
+      "cranes": 8,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "titan",       "arrival": 5,  "departure": 115, "unload": 35, "load": 30 },
+        { "id": "olympus",     "arrival": 15, "departure": 105, "unload": 28, "load": 25 },
+        { "id": "hermes",      "arrival": 25, "departure": 95,  "unload": 22, "load": 20 },
+        { "id": "apollo",      "arrival": 35, "departure": 85,  "unload": 18, "load": 16 },
+        { "id": "artemis",     "arrival": 45, "departure": 75,  "unload": 15, "load": 13 },
+        { "id": "athena",      "arrival": 55, "departure": 68,  "unload": 12, "load": 10 },
+        { "id": "hera",        "arrival": 65, "departure": 60,  "unload": 8,  "load": 7 },
+        { "id": "demeter",     "arrival": 70, "departure": 55,  "unload": 6,  "load": 5 }
+      ]
+    },
+    {
+      "dockId": "C3",
+      "size": 100,
+      "cranes": 7,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "ares",        "arrival": 8,  "departure": 108, "unload": 32, "load": 28 },
+        { "id": "dionysus",    "arrival": 18, "departure": 98,  "unload": 26, "load": 22 },
+        { "id": "hephaestus",  "arrival": 28, "departure": 88,  "unload": 20, "load": 18 },
+        { "id": "heracles",    "arrival": 38, "departure": 78,  "unload": 17, "load": 15 },
+        { "id": "perseus",     "arrival": 48, "departure": 68,  "unload": 14, "load": 12 },
+        { "id": "achilles",    "arrival": 58, "departure": 58,  "unload": 10, "load": 9 }
+      ]
+    },
+    {
+      "dockId": "D4",
+      "size": 100,
+      "cranes": 10,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "odysseus",    "arrival": 2,  "departure": 118, "unload": 40, "load": 35 },
+        { "id": "jason",       "arrival": 12, "departure": 108, "unload": 33, "load": 28 },
+        { "id": "theseus",     "arrival": 22, "departure": 98,  "unload": 27, "load": 23 },
+        { "id": "bellerophon", "arrival": 32, "departure": 88,  "unload": 22, "load": 19 },
+        { "id": "cadmus",      "arrival": 42, "departure": 78,  "unload": 18, "load": 16 },
+        { "id": "minos",       "arrival": 52, "departure": 68,  "unload": 15, "load": 13 },
+        { "id": "orpheus",     "arrival": 62, "departure": 63,  "unload": 11, "load": 10 },
+        { "id": "daedalus",    "arrival": 72, "departure": 58,  "unload": 8,  "load": 7 },
+        { "id": "icarus",      "arrival": 80, "departure": 52,  "unload": 5,  "load": 4 }
+      ]
+    },
+    {
+      "dockId": "E5",
+      "size": 100,
+      "cranes": 6,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "pegasus",     "arrival": 3,  "departure": 113, "unload": 29, "load": 26 },
+        { "id": "cerberus",    "arrival": 13, "departure": 103, "unload": 24, "load": 21 },
+        { "id": "medusa",      "arrival": 23, "departure": 93,  "unload": 19, "load": 17 },
+        { "id": "cyclops",     "arrival": 33, "departure": 83,  "unload": 16, "load": 14 },
+        { "id": "minotaur",    "arrival": 43, "departure": 73,  "unload": 13, "load": 11 },
+        { "id": "sphinx",      "arrival": 53, "departure": 63,  "unload": 9,  "load": 8 },
+        { "id": "hydra",       "arrival": 63, "departure": 58,  "unload": 7,  "load": 6 }
+      ]
+    },
+    {
+      "dockId": "F6",
+      "size": 100,
+      "cranes": 7,
+      "multiCranes": 1,
+      "vessels": [
+        { "id": "phoenix",     "arrival": 6,  "departure": 116, "unload": 34, "load": 29 },
+        { "id": "griffin",     "arrival": 16, "departure": 106, "unload": 28, "load": 24 },
+        { "id": "chimera",     "arrival": 26, "departure": 96,  "unload": 23, "load": 20 },
+        { "id": "centaur",     "arrival": 36, "departure": 86,  "unload": 19, "load": 17 },
+        { "id": "satyr",       "arrival": 46, "departure": 76,  "unload": 16, "load": 14 },
+        { "id": "siren",       "arrival": 56, "departure": 66,  "unload": 12, "load": 10 },
+        { "id": "gorgon",      "arrival": 66, "departure": 61,  "unload": 9,  "load": 8 },
+        { "id": "harpy",       "arrival": 76, "departure": 56,  "unload": 6,  "load": 5 },
+        { "id": "nymph",       "arrival": 86, "departure": 51,  "unload": 4,  "load": 3 },
+        { "id": "dryad",       "arrival": 90, "departure": 48,  "unload": 3,  "load": 2 }
+      ]
+    }
+  ]
+}

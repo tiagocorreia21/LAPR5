@@ -1,0 +1,103 @@
+@startuml
+title C4 Global Scope - Sistema APB (Níveis 1, 2 e 3)
+
+top to bottom direction
+skinparam linetype ortho
+
+skinparam node {
+  BackgroundColor #D8E9FF
+  BorderColor #1E3A8A
+  RoundCorner 20
+}
+
+skinparam component {
+  BackgroundColor #EAF3FF
+  BorderColor #1E3A8A
+  RoundCorner 10
+}
+
+skinparam database {
+  BackgroundColor #E8FFD8
+  BorderColor #1E3A8A
+}
+
+skinparam arrow {
+  Color #1E3A8A
+  Thickness 2
+  FontColor #1E3A8A
+}
+
+' ==== Atores (Nível 1) ====
+together {
+  actor "Port Authority\nOfficer" as PortAuthority
+  actor "Shipping Agent\nRepresentative" as ShippingAgent
+  actor "Logistics\nOperator" as LogisticsOperator
+  actor "System Administrator" as SysAdmin
+}
+
+' ==== Sistema APB (boundary geral) ====
+node "<<system (C4)>>\nSistema APB" as SistemaAPB {
+
+  ' ----- Frontend SPA (N1/N2) -----
+  node "<<container (C4)>>\nFrontend SPA" as Frontend {
+
+    component "Angular UI\n(Páginas + 3D Visualization)" as UI
+    component "Frontend Auth\n(Auth0 SDK + Guards)" as FEAuth
+    component "Frontend Services\n(HTTP / DTOs)" as FEServices
+  }
+
+  ' ----- Backend API (N1/N2/N3) -----
+  node "<<container (C4)>>\nBackend API" as Backend {
+
+    component "Web API\nControllers" as Ctrls
+    component "Application\nServices" as AppServices
+    component "Domain Model\n(DDD Aggregates)" as Domain
+    component "Auth0 Integration\n(JWT Validation + Roles)" as BEAuth
+  }
+
+  ' ----- Planning Service (N1/N2/N3) -----
+  node "<<container (C4)>>\nPlanning Service" as Planning {
+
+    component "Planning API\n(Controllers/Services)" as PlanAPI
+    component "Scheduling Engine\n(Heuristics / Algorithms)" as PlanEngine
+  }
+
+  ' ----- Database (N2/N3) -----
+  database "APB Database" as Database
+}
+
+' ==== Sistema externo IAM (N1/N2) ====
+node "<<container (C4)>>\nAuth0 IAM Provider\n(OAuth2 / OIDC)" as Auth0
+
+' ==== Fluxos principais (mix níveis 1/2/3) ====
+
+' Atores -> Frontend UI
+PortAuthority --> UI
+ShippingAgent --> UI
+LogisticsOperator --> UI
+SysAdmin --> UI
+
+' Frontend interno
+UI --> FEServices : navegação / ações
+UI --> FEAuth : login / estado sessão
+
+' Frontend -> Backend / Planning
+FEServices --> Ctrls : REST / JSON + JWT
+FEServices --> PlanAPI : REST / JSON + JWT
+
+' Backend interno
+Ctrls --> AppServices
+AppServices --> Domain
+AppServices --> BEAuth : validar token / obter roles
+
+' Planning interno
+PlanAPI --> PlanEngine
+
+' Acesso à base de dados
+AppServices --> Database
+PlanEngine --> Database
+
+' Integração IAM
+FEAuth --> Auth0 : Redirect / Login / Tokens (OAuth2/OIDC)
+BEAuth --> Auth0 : JWKS / Token validation / UserInfo
+@enduml

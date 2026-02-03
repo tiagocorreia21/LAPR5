@@ -1,0 +1,119 @@
+﻿@startuml
+
+title Implementation View - Level 3
+
+left to right direction
+
+skinparam linetype ortho
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+skinparam title {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam component {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+  BackgroundColor #11aabb
+}
+
+skinparam rectangle {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+  BackgroundColor #11aabb
+}
+
+node "System" {
+
+  node "Frontend" {
+    component "Angular Components" as frontend_components
+    component "Services" as frontend_services
+    component "Auth Service (Auth0)" as auth_service
+    component "Auth Guard" as auth_guard
+    component "Token Storage" as token_storage
+  }
+
+  node "Backend" {
+    component "Controllers" as backend_controllers
+    component "Services" as backend_services
+    component "Repositories" as backend_repositories
+    component "Domain" as backend_domain
+    component "Security / Auth0 Integration" as security_layer
+
+    backend_controllers -> backend_services
+    backend_services --> backend_domain
+    backend_services --> backend_repositories
+    backend_controllers -> security_layer
+  }
+
+  node "Planning" {
+    component "Controllers" as planning_controllers
+    component "Services" as planning_services
+    component "Repositories" as planning_repositories
+
+    planning_controllers -down-> planning_services
+    planning_services -right-> planning_repositories
+  }
+  
+  node "OEM" {
+    component "Controllers" as oem_controllers
+    component "Services" as oem_services
+    component "Repositories" as oem_repositories
+    component "Domain" as oem_domain
+    
+    oem_controllers --> oem_services
+    oem_services --> oem_repositories
+    oem_services -> oem_domain
+  }
+
+  node "Database" {
+    rectangle "SQL Scripts" as db1
+  }
+  
+  node "MongoDb Database" {
+    rectangle "MongoBd Scripts" as db2
+  }
+}
+
+node "Auth0 IAM Provider" {
+  rectangle "OAuth2/OIDC Endpoints" as external_auth0
+}
+
+oem_repositories --> db2
+
+frontend_components --> backend_controllers
+
+backend_repositories --> db1
+
+frontend_components --> planning_controllers
+
+frontend_services --> planning_controllers
+
+frontend_components --> auth_service
+
+auth_guard --> auth_service 
+
+frontend_services --> auth_service
+
+auth_service --> token_storage
+
+auth_service --> external_auth0
+
+security_layer --> external_auth0
+
+oem_repositories --> backend_controllers
+
+planning_repositories --> backend_controllers
+
+frontend_services --> oem_controllers
+
+@enduml

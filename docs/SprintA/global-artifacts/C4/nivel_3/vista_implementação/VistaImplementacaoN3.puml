@@ -1,0 +1,51 @@
+﻿@startuml
+
+' ====== ESTILO ======
+skinparam package {
+  BackgroundColor #D6F0FF
+  BorderColor #1E90FF
+  FontStyle bold
+  RoundCorner 20
+}
+
+skinparam arrow {
+  Color #1E90FF
+  Thickness 2
+}
+
+title Implementation View - Level 3 (System APB)
+
+package "System APB" as System {
+
+    package "Infrastructure Layer" #A7E6FF {
+        package "Routes" #C3F3FF {}
+        package "Persistence" #C3F3FF {}
+    }
+
+    package "Interface Adapters Layer" #B8FFC3 {
+        package "Controllers" #D4FFD8 {}
+        package "Repositories" #D4FFD8 {}
+    }
+
+    package "Application Services Layer" #FFF5A7 {
+        package "App Services" #FFFACD {}
+        package "DTOs & Mappers" #FFFACD {}
+    }
+
+    package "Domain Layer" #FFD6A7 {
+        package "Aggregates" #FFE0C2 {}
+        package "Value Objects" #FFE0C2 {}
+        package "Domain Services" #FFE0C2 {}
+    }
+
+    ' ===== RELAÇÕES ENTRE CAMADAS =====
+    "Routes" -right-> "Controllers" : HTTP Requests
+    "Controllers" -right-> "App Services" : Invoke use cases
+    "App Services" -down-> "Repositories" : Access data
+    "Repositories" -down-> "Persistence" : ORM / SQL
+    "App Services" -left-> "Domain Services"
+    "App Services" -left-> "Aggregates"
+    "App Services" -left-> "Value Objects"
+}
+
+@enduml

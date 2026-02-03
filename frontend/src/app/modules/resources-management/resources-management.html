@@ -1,0 +1,279 @@
+<div class="module-container">
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-cogs"></i> {{ t('resourcesManagement') }}</h2>
+      <p class="subtitle">{{ t('registerAndManageResources') }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> {{ t('registerNewResource') }}
+    </button>
+  </div>
+
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>{{ t('registerNewResource') }}</h3>
+      <form (ngSubmit)="createResource()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="description">Description *</label>
+            <input type="text" id="description" [(ngModel)]="newResource.description" name="description" placeholder="e.g., STS Crane A1" required>
+          </div>
+
+          <div class="form-group">
+            <label for="resourceType">Resource Type *</label>
+            <select id="resourceType" [(ngModel)]="newResource.resourceType" name="resourceType" required>
+              <option value="">Select type...</option>
+              @for (type of resourceTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="status">Status *</label>
+            <select id="status" [(ngModel)]="newResource.status" name="status" required>
+              <option value="">Select status...</option>
+              @for (status of resourceStatuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="configTime">Config Time (hours) *</label>
+            <input type="number" id="configTime" [(ngModel)]="newResource.configTime" name="configTime" step="0.5" min="0" required>
+          </div>
+
+          <div class="form-group">
+            <label for="operationalCapacity">Operational Capacity *</label>
+            <input type="text" id="operationalCapacity" [(ngModel)]="newResource.operationalCapacity" name="operationalCapacity" placeholder="e.g., 65 tons, 40 ft" required>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Register Resource
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- New Search Bar Component -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'name'"
+    (searchChange)="onSearchChange($event)"
+  ></app-search-bar>
+
+  <div class="resources-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>{{ t('loadingResources') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && resources.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-cogs"></i>
+        <p>{{ t('noResourcesRegistered') }}</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-plus"></i> {{ t('registerFirstResource') }}
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && resources.length > 0) {
+      <div class="resources-grid">
+        @for (resource of filteredResources; track resource.id) {
+          <div class="resource-card">
+            <div class="card-header">
+              <div class="resource-icon">
+                <i [class]="getTypeIcon(resource.resourceType)"></i>
+              </div>
+              <div class="resource-info">
+                <h3>{{ resource.description }}</h3>
+                <div class="resource-meta">
+                  <span class="resource-type">{{ resource.resourceType }}</span>
+                  <span class="resource-status" [ngClass]="getStatusClass(resource.status)">{{ resource.status }}</span>
+                </div>
+              </div>
+            </div>
+
+            @if (editingResourceId !== resource.id) {
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <i class="fa fa-clock"></i>
+                    <div>
+                      <span class="label">Config Time</span>
+                      <span class="value">{{ resource.configTime }}h</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-weight-hanging"></i>
+                    <div>
+                      <span class="label">Capacity</span>
+                      <span class="value">{{ resource.operationalCapacity }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-certificate"></i>
+                    <div>
+                      <span class="label">Qualifications</span>
+                      <span class="value">{{ resource.qualifications?.length || 0 }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-info-circle"></i>
+                    <div>
+                      <span class="label">Status</span>
+                      <span class="value">{{ resource.status }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-edit btn-sm" (click)="editResource(resource)">
+                  <i class="fa fa-edit"></i> Edit
+                </button>
+                <button class="btn btn-delete btn-sm" (click)="deleteResource(resource.id!, resource.description)">
+                  <i class="fa fa-trash"></i> Delete
+                </button>
+              </div>
+            }
+
+            @if (editingResourceId === resource.id) {
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <i class="fa fa-clock"></i>
+                    <div>
+                      <span class="label">Config Time</span>
+                      <input type="number" [(ngModel)]="resource.configTime" name="configTime" [ngModelOptions]="{standalone: true}" class="value-input" step="0.5">
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-weight-hanging"></i>
+                    <div>
+                      <span class="label">Capacity</span>
+                      <input type="text" [(ngModel)]="resource.operationalCapacity" name="operationalCapacity" [ngModelOptions]="{standalone: true}" class="value-input">
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-cogs"></i>
+                    <div>
+                      <span class="label">Type</span>
+                      <select [(ngModel)]="resource.resourceType" name="resourceType" [ngModelOptions]="{standalone: true}" class="value-input">
+                        @for (type of resourceTypes; track type) {
+                          <option [value]="type">{{ type }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-info-circle"></i>
+                    <div>
+                      <span class="label">Status</span>
+                      <select [(ngModel)]="resource.status" name="status" [ngModelOptions]="{standalone: true}" class="value-input">
+                        @for (status of resourceStatuses; track status) {
+                          <option [value]="status">{{ status }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div class="description-section">
+                  <i class="fa fa-file-text"></i>
+                  <textarea [(ngModel)]="resource.description" name="description" [ngModelOptions]="{standalone: true}" class="value-input" placeholder="Resource description..."></textarea>
+                </div>
+              </div>
+
+              <!-- Qualifications Management Button -->
+              <div class="qualifications-management">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="openQualificationsModal(resource)">
+                  <i class="fa fa-certificate"></i> Manage Qualifications
+                </button>
+                <span class="qual-count">
+                  <i class="fa fa-certificate"></i> {{ resource.qualifications?.length || 0 }} assigned
+                </span>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="btn btn-primary btn-sm" (click)="saveResource(resource)">
+                  <i class="fa fa-save"></i> Save
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="cancelEdit()">
+                  <i class="fa fa-times"></i> Cancel
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Qualifications Modal -->
+  @if (showQualificationsModal && selectedResourceForQuals) {
+    <div class="modal-overlay" (click)="closeQualificationsModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3><i class="fa fa-certificate"></i> Manage Qualifications: {{ selectedResourceForQuals.description }}</h3>
+          <button type="button" class="close-btn" (click)="closeQualificationsModal()">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Current Qualifications -->
+          <div class="qualifications-section">
+            <h4>Assigned Qualifications</h4>
+            @if (selectedResourceForQuals.qualifications && selectedResourceForQuals.qualifications.length > 0) {
+              <div class="qual-list">
+                @for (qualCode of selectedResourceForQuals.qualifications; track qualCode) {
+                  <div class="qual-item assigned">
+                    <span class="qual-code">{{ qualCode }}</span>
+                    <button type="button" class="btn-x" (click)="removeQualificationFromResource(selectedResourceForQuals!.id!, qualCode)" title="Remove qualification">
+                      <i class="fa fa-times"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty-message">No qualifications assigned</p>
+            }
+          </div>
+
+          <!-- Available Qualifications -->
+          <div class="qualifications-section">
+            <h4>Available Qualifications</h4>
+            <div class="qual-list">
+              @for (qual of qualifications; track qual.code) {
+                @if (!hasQualification(selectedResourceForQuals!.id!, qual.code!)) {
+                  <div class="qual-item available">
+                    <span class="qual-designation">{{ qual.code }} - {{ qual.designation }}</span>
+                    <button type="button" class="btn btn-add" (click)="addQualificationToResource(selectedResourceForQuals!.id!, qual.code!)">
+                      <i class="fa fa-plus"></i> Add
+                    </button>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" (click)="closeQualificationsModal()">
+            <i class="fa fa-check"></i> Done
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,271 @@
+<div class="module-container">
+
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-chart-bar"></i> {{ t('resourceAllocation') }}</h2>
+      <p class="subtitle">{{ t('queryResourceUsageAcrossOperationPlans') }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="searchResourceAllocation()" [disabled]="isLoading">
+      <i class="fa" [ngClass]="isLoading ? 'fa-spinner fa-spin' : 'fa-search'"></i> {{ t('search') }}
+    </button>
+  </div>
+
+  <!-- Summary Stats (show after search) -->
+  @if (hasSearched && allocationData) {
+    <div class="stats-container">
+      <div class="stat-card">
+        <i class="fa fa-list"></i>
+        <div class="stat-content">
+          <span class="stat-value">{{ allocationData.totalOperations }}</span>
+          <span class="stat-label">{{ t('totalOperations') }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa fa-clock"></i>
+        <div class="stat-content">
+          <span class="stat-value">{{ getTotalAllocatedHours() }}h</span>
+          <span class="stat-label">{{ t('totalAllocatedTime') }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa" [ngClass]="getResourceTypeIcon()"></i>
+        <div class="stat-content">
+          <span class="stat-value">{{ allocationData.resourceId }}</span>
+          <span class="stat-label">{{ allocationData.resourceType }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Search/Filter Bar -->
+  <div class="filter-section">
+    <h3><i class="fa fa-filter"></i> {{ t('searchCriteria') }}</h3>
+
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="resourceType">{{ t('resourceType') }}</label>
+        <select
+          id="resourceType"
+          [(ngModel)]="resourceType"
+          class="form-control"
+          [disabled]="isLoading">
+          @for (type of resourceTypes; track type.value) {
+            <option [value]="type.value">
+              <i class="fa" [ngClass]="type.icon"></i> {{ type.label }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="resourceId">{{ t('resourceId') }} *</label>
+        <input
+          type="text"
+          id="resourceId"
+          [(ngModel)]="resourceId"
+          class="form-control"
+          [placeholder]="t('enterResourceId')"
+          [disabled]="isLoading"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="fromDate">{{ t('fromDate') }} *</label>
+        <input
+          type="date"
+          id="fromDate"
+          [(ngModel)]="fromDate"
+          class="form-control"
+          [disabled]="isLoading"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="toDate">{{ t('toDate') }} *</label>
+        <input
+          type="date"
+          id="toDate"
+          [(ngModel)]="toDate"
+          class="form-control"
+          [disabled]="isLoading"
+          required>
+      </div>
+    </div>
+
+    <!-- Examples Section -->
+    <div class="examples-section">
+      <details>
+        <summary><i class="fa fa-info-circle"></i> {{ t('exampleResources') }}</summary>
+        <div class="examples-grid">
+          <div class="example-card">
+            <strong>🏗️ Cranes:</strong>
+            <span>CRANE-001, CRANE-002, CRANE-003, CRANE-004</span>
+          </div>
+          <div class="example-card">
+            <strong>🚛 Trucks:</strong>
+            <span>TRUCK-001, TRUCK-002, TRUCK-003, TRUCK-004, TRUCK-005</span>
+          </div>
+          <div class="example-card">
+            <strong>👷 Staff:</strong>
+            <span>STAFF-001, STAFF-020, STAFF-041</span>
+          </div>
+          <div class="example-card">
+            <strong>📦 Storage:</strong>
+            <span>YARD-A, YARD-B, WH-A, WH-B, WH-C</span>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn btn-secondary" (click)="resetFilters()" [disabled]="isLoading">
+        <i class="fa fa-undo"></i> {{ t('reset') }}
+      </button>
+      <button class="btn btn-primary" (click)="searchResourceAllocation()" [disabled]="isLoading">
+        <i class="fa fa-search"></i> {{ t('search') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  @if (errorMessage) {
+    <div class="error-state">
+      <i class="fa fa-exclamation-triangle"></i>
+      <p>{{ errorMessage }}</p>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-state">
+      <i class="fa fa-spinner fa-spin"></i>
+      <p>{{ t('loadingResourceAllocation') }}</p>
+    </div>
+  }
+
+  <!-- Results Table -->
+  @if (!isLoading && hasSearched && allocationData && filteredOperations.length > 0) {
+    <div class="results-section">
+      <div class="results-header">
+        <h3>
+          <i class="fa fa-table"></i> {{ t('allocationResults') }}
+          <span class="results-count">({{ allocationData.totalOperations }} {{ t('operations') }})</span>
+        </h3>
+        <div class="results-info">
+          <span>{{ t('showing') }} {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, filteredOperations.length) }} {{ t('of') }} {{ filteredOperations.length }}</span>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="operations-table">
+          <thead>
+            <tr>
+              <th (click)="sortBy('targetDay')" class="sortable">
+                {{ t('targetDay') }}
+                <i class="fa" [ngClass]="sortColumn === 'targetDay' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+              </th>
+              <th (click)="sortBy('vvnId')" class="sortable">
+                {{ t('vvnId') }}
+                <i class="fa" [ngClass]="sortColumn === 'vvnId' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+              </th>
+              <th (click)="sortBy('taskType')" class="sortable">
+                {{ t('taskType') }}
+                <i class="fa" [ngClass]="sortColumn === 'taskType' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+              </th>
+              <th (click)="sortBy('plannedStart')" class="sortable">
+                {{ t('plannedStart') }}
+                <i class="fa" [ngClass]="sortColumn === 'plannedStart' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+              </th>
+              <th (click)="sortBy('plannedEnd')" class="sortable">
+                {{ t('plannedEnd') }}
+                <i class="fa" [ngClass]="sortColumn === 'plannedEnd' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+              </th>
+              <th (click)="sortBy('durationMinutes')" class="sortable">
+                {{ t('duration') }}
+                <i class="fa" [ngClass]="sortColumn === 'durationMinutes' ? (sortDirection === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'"></i>
+              </th>
+              <th>{{ t('actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (operation of getPaginatedOperations(); track operation.planId + operation.sequenceNumber; let i = $index) {
+              <tr class="operation-row" [class.expanded]="expandedOperationIndex === i">
+                <td>{{ formatDate(operation.targetDay) }}</td>
+                <td><span class="badge badge-info">{{ operation.vvnId }}</span></td>
+                <td><span class="task-type">{{ getTaskTypeDisplay(operation.taskType) }}</span></td>
+                <td>{{ formatDateTime(operation.plannedStart) }}</td>
+                <td>{{ formatDateTime(operation.plannedEnd) }}</td>
+                <td><strong>{{ formatDuration(operation.durationMinutes) }}</strong></td>
+                <td>
+                  <button class="btn-icon" (click)="toggleOperation(i)" [title]="t('viewDetails')">
+                    <i class="fa" [ngClass]="expandedOperationIndex === i ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                  </button>
+                </td>
+              </tr>
+              @if (expandedOperationIndex === i) {
+                <tr class="operation-details-row">
+                  <td colspan="7">
+                    <div class="operation-details">
+                      <div class="detail-grid">
+                        <div class="detail-item">
+                          <span class="detail-label">{{ t('planId') }}:</span>
+                          <span class="detail-value">{{ operation.planId }}</span>
+                        </div>
+                        <div class="detail-item">
+                          <span class="detail-label">{{ t('sequenceNumber') }}:</span>
+                          <span class="detail-value">{{ operation.sequenceNumber }}</span>
+                        </div>
+                        <div class="detail-item">
+                          <span class="detail-label">{{ t('taskType') }}:</span>
+                          <span class="detail-value badge badge-primary">{{ operation.taskType }}</span>
+                        </div>
+                        <div class="detail-item">
+                          <span class="detail-label">{{ t('durationMinutes') }}:</span>
+                          <span class="detail-value">{{ operation.durationMinutes }} {{ t('minutes') }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages > 1) {
+        <div class="pagination">
+          <button class="btn btn-secondary" (click)="prevPage()" [disabled]="currentPage === 1">
+            <i class="fa fa-chevron-left"></i> {{ t('previous') }}
+          </button>
+          <span class="page-info">{{ t('page') }} {{ currentPage }} {{ t('of') }} {{ totalPages }}</span>
+          <button class="btn btn-secondary" (click)="nextPage()" [disabled]="currentPage === totalPages">
+            {{ t('next') }} <i class="fa fa-chevron-right"></i>
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State (no results) -->
+  @if (!isLoading && hasSearched && allocationData && filteredOperations.length === 0) {
+    <div class="empty-state">
+      <i class="fa fa-inbox"></i>
+      <h3>{{ t('noOperationsFound') }}</h3>
+      <p>{{ t('noResourceAllocationInPeriod') }}</p>
+      <p class="empty-subtitle">{{ t('tryDifferentDateRangeOrResource') }}</p>
+    </div>
+  }
+
+  <!-- Initial State (before search) -->
+  @if (!isLoading && !hasSearched) {
+    <div class="empty-state">
+      <i class="fa fa-search"></i>
+      <h3>{{ t('searchForResourceAllocation') }}</h3>
+      <p>{{ t('enterResourceDetailsAndClickSearch') }}</p>
+    </div>
+  }
+</div>
+
+

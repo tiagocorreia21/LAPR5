@@ -1,0 +1,153 @@
+﻿<!-- Organizations List Page - Following Port Authority Design Pattern -->
+<div class="organizations-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <h1 class="page-title">
+        <i class="fa fa-building"></i>
+        Shipping Agent Organizations
+      </h1>
+      <button class="btn-primary">
+        <i class="fa fa-plus"></i>
+        Add Organization
+      </button>
+    </div>
+  </header>
+
+  <!-- KPI Cards Row -->
+  <div class="kpi-cards">
+    <div class="kpi-card total">
+      <div class="kpi-icon">
+        <i class="fa fa-building"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ organizations.length }}</span>
+        <span class="kpi-label">Total Organizations</span>
+      </div>
+    </div>
+
+    <div class="kpi-card active">
+      <div class="kpi-icon">
+        <i class="fa fa-check-circle"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ activeCount }}</span>
+        <span class="kpi-label">Active</span>
+      </div>
+    </div>
+
+    <div class="kpi-card pending">
+      <div class="kpi-icon">
+        <i class="fa fa-clock-o"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ pendingCount }}</span>
+        <span class="kpi-label">Pending</span>
+      </div>
+    </div>
+
+    <div class="kpi-card inactive">
+      <div class="kpi-icon">
+        <i class="fa fa-times-circle"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ inactiveCount }}</span>
+        <span class="kpi-label">Inactive</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading) {
+    <div class="card loading-card">
+      <div class="loading-skeleton">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="skeleton-cell"></div>
+          <div class="skeleton-cell"></div>
+          <div class="skeleton-cell"></div>
+          <div class="skeleton-cell"></div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Organizations Table -->
+  @else if (organizations.length > 0) {
+    <div class="card table-card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Organization Name</th>
+              <th>Contacts</th>
+              <th>Active Visits</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (org of organizations; track org.id) {
+              <tr class="table-row">
+                <td>
+                  <span class="org-code">{{ org.code }}</span>
+                </td>
+
+                <td>
+                  <div class="org-name">{{ org.name }}</div>
+                </td>
+
+                <td>
+                  <span class="count-badge">
+                    <i class="fa fa-user"></i> {{ org.contactsCount }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="count-badge visits">
+                    <i class="fa fa-ship"></i> {{ org.activeVisitsCount }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusClass(org.status)">
+                    {{ getStatusLabel(org.status) }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="actions-cell">
+                    <button class="btn-action" title="View Details">
+                      <i class="fa fa-eye"></i>
+                    </button>
+                    <button class="btn-action" title="Edit">
+                      <i class="fa fa-edit"></i>
+                    </button>
+                    <button class="btn-action danger" title="Delete">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @else {
+    <div class="card empty-state">
+      <i class="fa fa-building empty-icon"></i>
+      <h3>No organizations found</h3>
+      <p>There are no shipping agent organizations registered yet.</p>
+      <button class="btn-primary">
+        <i class="fa fa-plus"></i>
+        Add First Organization
+      </button>
+    </div>
+  }
+</div>
+

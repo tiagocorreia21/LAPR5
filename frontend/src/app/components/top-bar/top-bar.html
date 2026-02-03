@@ -1,0 +1,14 @@
+﻿<header class="top-bar">
+  <span class="section-title">{{ sectionTitle }}</span>
+  <div class="controls">
+    <div class="language-toggle">
+      <a href="#">PT</a> | <a href="#">EN</a>
+    </div>
+    <button class="settings-btn" aria-label="Settings" type="button">
+      <img *ngIf="!settingsImgError" src="assets/images/settings.svg" alt="Settings" class="settings-icon"
+           (load)="onSettingsLoad()" (error)="onSettingsError()" />
+      <span *ngIf="settingsImgError" class="settings-fallback">⚙</span>
+    </button>
+  </div>
+</header>
+

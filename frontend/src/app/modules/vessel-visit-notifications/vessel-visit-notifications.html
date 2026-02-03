@@ -1,0 +1,562 @@
+<<div class="module-container">
+  <!-- Header -->
+  <div class="module-header">
+    <h2><i class="fa fa-bell"></i> {{ languageService.translate('vesselVisitNotifications') }}</h2>
+    <p>{{ languageService.translate('vesselVisitNotificationsSubtitle') }}</p>
+  </div>
+
+  <!-- View Switcher - Only show if role has multiple views (currently each role has only one) -->
+  <div *ngIf="allowedViews.length > 1" class="view-switcher">
+    <button *ngIf="isViewAllowed('admin')"
+      class="view-btn"
+      [class.active]="currentView === 'admin'"
+      (click)="switchView('admin')">
+      <i class="fa fa-cog"></i> Admin CRUD
+    </button>
+    <button *ngIf="isViewAllowed('port-authority')"
+      class="view-btn"
+      [class.active]="currentView === 'port-authority'"
+      (click)="switchView('port-authority')">
+      <i class="fa fa-clipboard-check"></i> Port Authority Review
+    </button>
+    <button *ngIf="isViewAllowed('sar-status')"
+      class="view-btn"
+      [class.active]="currentView === 'sar-status'"
+      (click)="switchView('sar-status')">
+      <i class="fa fa-list-alt"></i> My Submissions (SAR)
+    </button>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="isLoading" class="loading">
+    <i class="fa fa-spinner fa-spin"></i> {{ languageService.translate('loading') }}...
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div *ngIf="currentView === 'admin' && !isLoading && isAdmin" class="content">
+    <div class="toolbar">
+      <button class="btn btn-primary" (click)="startCreate()" *ngIf="!isCreating">
+        <i class="fa fa-plus"></i> {{ languageService.translate('createNew') }}
+      </button>
+    </div>
+
+    <!-- Create Form -->
+    <div *ngIf="isCreating" class="create-form">
+      <h3><i class="fa fa-plus-circle"></i> {{ languageService.translate('createNewNotification') }}</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ languageService.translate('vessel') }}:</label>
+          <select [(ngModel)]="newNotification.vesselRecordId" class="form-select">
+            <option value="">{{ languageService.translate('selectVessel') }}</option>
+            <option *ngFor="let vessel of vessels" [value]="vessel.uniqueIdentifier">
+              {{ vessel.vesselName }} ({{ vessel.imoNumber }})
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('captainName') }}:</label>
+          <input type="text" [(ngModel)]="newNotification.captainName" placeholder="Captain Name" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('crewCount') }}:</label>
+          <input type="number" [(ngModel)]="newNotification.crewCount" min="1" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('volume') }} (TEU):</label>
+          <input type="number" [(ngModel)]="newNotification.volume" placeholder="Optional" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('entryDate') }} (ETA):</label>
+          <input type="datetime-local" [(ngModel)]="newNotification.entryDate" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('exitDate') }} (ETD):</label>
+          <input type="datetime-local" [(ngModel)]="newNotification.exitDate" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-success" (click)="createNotification()">
+          <i class="fa fa-save"></i> {{ languageService.translate('create') }}
+        </button>
+        <button class="btn btn-secondary" (click)="cancelCreate()">
+          <i class="fa fa-times"></i> {{ languageService.translate('cancel') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Notifications Table -->
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ languageService.translate('vessel') }}</th>
+            <th>{{ languageService.translate('status') }}</th>
+            <th>{{ languageService.translate('captain') }}</th>
+            <th>{{ languageService.translate('crew') }}</th>
+            <th>ETA</th>
+            <th>{{ languageService.translate('assignedDock') }}</th>
+            <th>{{ languageService.translate('actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let notification of notifications">
+            <ng-container *ngIf="editingNotification !== notification">
+            <td>{{ notification.vesselName || '-' }}</td>
+            <td><span [class]="getStatusClass(notification.status)">{{ getStatusLabel(notification.status) }}</span></td>
+            <td>{{ notification.captainName }}</td>
+              <td>{{ notification.crewCount }}</td>
+              <td>{{ formatDate(notification.entryDate) }}</td>
+              <td>{{ getDockName(notification.assignedDockId, notification.assignedDockName) }}</td>
+              <td class="action-buttons">
+                <button *ngIf="notification.status === 'IN_PROGRESS'"
+                        class="btn-icon btn-submit"
+                        (click)="submitNotification(notification)"
+                        title="Submit for Approval">
+                  <i class="fa fa-paper-plane"></i>
+                </button>
+                <button class="btn-icon btn-edit" (click)="startEdit(notification)" title="Edit">
+                  <i class="fa fa-edit"></i>
+                </button>
+                <button class="btn-icon btn-delete" (click)="deleteNotification(notification)" title="Delete">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            </ng-container>
+            <ng-container *ngIf="editingNotification === notification">
+              <td colspan="7" class="edit-row">
+                <div class="edit-form">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label>{{ languageService.translate('captainName') }}:</label>
+                      <input type="text" [(ngModel)]="notification.captainName" />
+                    </div>
+                    <div class="form-group">
+                      <label>{{ languageService.translate('crewCount') }}:</label>
+                      <input type="number" [(ngModel)]="notification.crewCount" min="1" />
+                    </div>
+                    <div class="form-group">
+                      <label>{{ languageService.translate('volume') }}:</label>
+                      <input type="number" [(ngModel)]="notification.volume" />
+                    </div>
+                    <div class="form-group">
+                      <label>ETA:</label>
+                      <input type="datetime-local" [(ngModel)]="notification.entryDate" />
+                    </div>
+                    <div class="form-group">
+                      <label>ETD:</label>
+                      <input type="datetime-local" [(ngModel)]="notification.exitDate" />
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn btn-success" (click)="saveNotification(notification)">
+                      <i class="fa fa-save"></i> {{ languageService.translate('save') }}
+                    </button>
+                    <button class="btn btn-secondary" (click)="cancelEdit()">
+                      <i class="fa fa-times"></i> {{ languageService.translate('cancel') }}
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </ng-container>
+          </tr>
+          <tr *ngIf="notifications.length === 0">
+            <td colspan="7" class="no-data">{{ languageService.translate('noNotificationsFound') }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PORT AUTHORITY VIEW -->
+  <div *ngIf="currentView === 'port-authority' && !isLoading && isPortAuthority" class="content">
+    <div class="pending-header">
+      <h3><i class="fa fa-clipboard-check"></i> {{ languageService.translate('pendingReview') }}</h3>
+      <span class="count-badge">{{ notifications.length }} {{ languageService.translate('pending') }}</span>
+    </div>
+
+    <div class="cards-grid">
+      <div *ngFor="let notification of notifications" class="notification-card">
+        <div class="card-header">
+          <h4><i class="fa fa-ship"></i> {{ notification.vesselName || '-' }}</h4>
+          <span [class]="getStatusClass(notification.status)">{{ getStatusLabel(notification.status) }}</span>
+        </div>
+        <div class="card-body">
+          <div class="info-row">
+            <strong>{{ languageService.translate('captain') }}:</strong> {{ notification.captainName }}
+          </div>
+          <div class="info-row">
+            <strong>{{ languageService.translate('crew') }}:</strong> {{ notification.crewCount }} {{ languageService.translate('members') }}
+          </div>
+          <div class="info-row">
+            <strong>{{ languageService.translate('volume') }}:</strong> {{ notification.volume || 0 }} TEU
+          </div>
+          <div class="info-row">
+            <strong>ETA:</strong> {{ formatDate(notification.entryDate) }}
+          </div>
+          <div class="info-row" *ngIf="notification.exitDate">
+            <strong>ETD:</strong> {{ formatDate(notification.exitDate) }}
+          </div>
+          <div class="info-row" *ngIf="notification.safetyOfficers.length > 0">
+            <strong>{{ languageService.translate('safetyOfficers') }}:</strong>
+            <ul>
+              <li *ngFor="let officer of notification.safetyOfficers">{{ officer }}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="btn btn-success" (click)="openApproveModal(notification)">
+            <i class="fa fa-check"></i> {{ languageService.translate('approve') }}
+          </button>
+          <button class="btn btn-danger" (click)="openRejectModal(notification)">
+            <i class="fa fa-times"></i> {{ languageService.translate('reject') }}
+          </button>
+        </div>
+      </div>
+      <div *ngIf="notifications.length === 0" class="no-data">
+        <i class="fa fa-check-circle"></i>
+        <p>{{ languageService.translate('noPendingNotifications') }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAR STATUS VIEW -->
+  <div *ngIf="currentView === 'sar-status' && !isLoading && isShippingAgent" class="content">
+    <div class="toolbar">
+      <button class="btn btn-primary" (click)="startCreate()" *ngIf="!isCreating">
+        <i class="fa fa-plus"></i> {{ languageService.translate('createNew') }}
+      </button>
+    </div>
+
+    <!-- Create Form -->
+    <div *ngIf="isCreating" class="create-form">
+      <h3><i class="fa fa-plus-circle"></i> {{ languageService.translate('createNewNotification') }}</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>{{ languageService.translate('vessel') }}:</label>
+          <select [(ngModel)]="newNotification.vesselRecordId" class="form-select">
+            <option value="">{{ languageService.translate('selectVessel') }}</option>
+            <option *ngFor="let vessel of vessels" [value]="vessel.id">
+              {{ vessel.imoNumber }} - {{ vessel.vesselName }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('entryDate') }} (ETA):</label>
+          <input type="datetime-local" [(ngModel)]="newNotification.entryDate" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('exitDate') }} (ETD):</label>
+          <input type="datetime-local" [(ngModel)]="newNotification.exitDate" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('volume') }} (TEU):</label>
+          <input type="number" [(ngModel)]="newNotification.volume" class="form-input" min="0" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('captain') }}:</label>
+          <input type="text" [(ngModel)]="newNotification.captainName" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label>{{ languageService.translate('crewCount') }}:</label>
+          <input type="number" [(ngModel)]="newNotification.crewCount" class="form-input" min="1" />
+        </div>
+        <div class="form-group full-width">
+          <label>{{ languageService.translate('safetyOfficers') }}:</label>
+          <input type="text" [(ngModel)]="safetyOfficersInput" class="form-input"
+                 placeholder="Officer1, Officer2, Officer3" />
+        </div>
+      </div>
+
+      <!-- Cargo Manifest Section -->
+      <div class="cargo-manifest-section">
+        <h4><i class="fa fa-boxes"></i> Cargo Manifest (ISO 6346:2022)</h4>
+        <div class="manifest-type-selector">
+          <label>Manifest Type:</label>
+          <select [(ngModel)]="manifestType" class="form-select">
+            <option *ngFor="let type of manifestTypes" [value]="type">{{ type }}</option>
+          </select>
+        </div>
+
+        <!-- Container List -->
+        <div *ngIf="containers.length > 0" class="container-list">
+          <table class="container-table">
+            <thead>
+              <tr>
+                <th>ISO Number</th>
+                <th>Cargo Type</th>
+                <th>Bay</th>
+                <th>Row</th>
+                <th>Tier</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let container of containers; let i = index">
+                <td><code>{{ container.isoNumber }}</code></td>
+                <td>{{ container.cargoType }}</td>
+                <td>{{ container.bay }}</td>
+                <td>{{ container.row }}</td>
+                <td>{{ container.tier }}</td>
+                <td>
+                  <button class="btn-icon btn-delete" (click)="removeContainer(i)" title="Remove">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Add Container Form -->
+        <div class="add-container-form">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>ISO Number <small>(e.g., CSQU3054383)</small>:</label>
+              <input type="text" [(ngModel)]="newContainer.isoNumber" class="form-input"
+                     placeholder="AAAA1234567" maxlength="11" style="text-transform: uppercase;" />
+            </div>
+            <div class="form-group">
+              <label>Cargo Type:</label>
+              <select [(ngModel)]="newContainer.cargoType" class="form-select">
+                <option *ngFor="let type of cargoTypes" [value]="type">{{ type }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Bay:</label>
+              <input type="number" [(ngModel)]="newContainer.bay" class="form-input" min="0" />
+            </div>
+            <div class="form-group">
+              <label>Row:</label>
+              <input type="number" [(ngModel)]="newContainer.row" class="form-input" min="0" />
+            </div>
+            <div class="form-group">
+              <label>Tier:</label>
+              <input type="number" [(ngModel)]="newContainer.tier" class="form-input" min="0" />
+            </div>
+            <div class="form-group">
+              <button class="btn btn-secondary" (click)="addContainer()">
+                <i class="fa fa-plus"></i> Add Container
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Crew List Section (Optional - for security compliance) -->
+      <div class="detailed-crew-section">
+        <div class="section-header">
+          <h4><i class="fa fa-users"></i> Detailed Crew Information (Optional)</h4>
+          <button class="btn btn-link" (click)="toggleDetailedCrewForm()">
+            <i [class]="showDetailedCrewForm ? 'fa fa-chevron-up' : 'fa fa-chevron-down'"></i>
+            {{ showDetailedCrewForm ? 'Hide' : 'Show' }} Crew Details
+          </button>
+        </div>
+
+        <div *ngIf="showDetailedCrewForm">
+          <p class="help-text">
+            <i class="fa fa-info-circle"></i> Required for security compliance when detailed crew information is needed.
+          </p>
+
+          <!-- Crew Member List -->
+          <div *ngIf="detailedCrewList.length > 0" class="crew-list">
+            <table class="crew-table">
+              <thead>
+                <tr>
+                  <th>Full Name</th>
+                  <th>Citizen ID</th>
+                  <th>Nationality</th>
+                  <th>Role</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let crew of detailedCrewList; let i = index">
+                  <td>{{ crew.fullName }}</td>
+                  <td>{{ crew.citizenId }}</td>
+                  <td>{{ crew.nationality }}</td>
+                  <td>{{ crew.role || '-' }}</td>
+                  <td>
+                    <button class="btn-icon btn-delete" (click)="removeCrewMember(i)" title="Remove">
+                      <i class="fa fa-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Add Crew Member Form -->
+          <div class="add-crew-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Full Name:</label>
+                <input type="text" [(ngModel)]="newCrewMember.fullName" class="form-input" placeholder="John Doe" />
+              </div>
+              <div class="form-group">
+                <label>Citizen ID / Passport:</label>
+                <input type="text" [(ngModel)]="newCrewMember.citizenId" class="form-input" placeholder="123456789" />
+              </div>
+              <div class="form-group">
+                <label>Nationality <small>(ISO 3166-1)</small>:</label>
+                <input type="text" [(ngModel)]="newCrewMember.nationality" class="form-input"
+                       placeholder="PT" maxlength="2" style="text-transform: uppercase;" />
+              </div>
+              <div class="form-group">
+                <label>Role (Optional):</label>
+                <input type="text" [(ngModel)]="newCrewMember.role" class="form-input" placeholder="Engineer" />
+              </div>
+              <div class="form-group">
+                <button class="btn btn-secondary" (click)="addCrewMember()">
+                  <i class="fa fa-plus"></i> Add Crew Member
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-success" (click)="createNotification()">
+          <i class="fa fa-save"></i> {{ languageService.translate('save') }}
+        </button>
+        <button class="btn btn-secondary" (click)="cancelCreate()">
+          <i class="fa fa-times"></i> {{ languageService.translate('cancel') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Notifications Table -->
+    <div class="notifications-list">
+      <h3><i class="fa fa-list-alt"></i> {{ languageService.translate('mySubmissionsSAR') }}</h3>
+      <p class="section-description">{{ languageService.translate('mySubmissionsSARDescription') }}</p>
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ languageService.translate('vessel') }}</th>
+              <th>{{ languageService.translate('status') }}</th>
+              <th>ETA</th>
+              <th>{{ languageService.translate('assignedDock') }}</th>
+              <th>{{ languageService.translate('volume') }}</th>
+              <th>{{ languageService.translate('details') }}</th>
+              <th>{{ languageService.translate('actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let notification of notifications">
+              <td>{{ notification.vesselName || '-' }}</td>
+              <td><span [class]="getStatusClass(notification.status)">{{ getStatusLabel(notification.status) }}</span></td>
+              <td>{{ formatDate(notification.entryDate) }}</td>
+              <td>
+                <span *ngIf="notification.assignedDockId" class="assigned-dock">
+                  <i class="fa fa-anchor"></i> {{ getDockName(notification.assignedDockId, notification.assignedDockName) }}
+                </span>
+                <span *ngIf="!notification.assignedDockId" class="no-assignment">-</span>
+              </td>
+              <td>{{ notification.volume || 0 }} TEU</td>
+              <td>
+                <div *ngIf="notification.status === 'REJECTED' && notification.rejectionReason" class="rejection-info">
+                  <i class="fa fa-exclamation-circle"></i>
+                  <strong>{{ languageService.translate('reason') }}:</strong> {{ notification.rejectionReason }}
+                </div>
+                <div *ngIf="notification.status === 'APROVED'" class="approval-info">
+                  <i class="fa fa-check-circle"></i> {{ languageService.translate('approved') }}
+                </div>
+                <div *ngIf="notification.status === 'PENDING' || notification.status === 'SUBMITTED'" class="pending-info">
+                  <i class="fa fa-clock"></i> {{ languageService.translate('awaitingReview') }}
+                </div>
+                <div *ngIf="notification.status === 'IN_PROGRESS'" class="in-progress-info">
+                  <i class="fa fa-edit"></i> {{ languageService.translate('inProgress') }}
+                </div>
+              </td>
+              <td class="action-buttons">
+                <button *ngIf="notification.status === 'IN_PROGRESS'"
+                        class="btn-icon btn-submit"
+                        (click)="submitNotification(notification)"
+                        title="Submit for Approval">
+                  <i class="fa fa-paper-plane"></i>
+                </button>
+                <button *ngIf="notification.status === 'IN_PROGRESS' || notification.status === 'REJECTED'"
+                        class="btn-icon btn-edit"
+                        (click)="startEdit(notification)"
+                        title="Edit">
+                  <i class="fa fa-edit"></i>
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="notifications.length === 0">
+              <td colspan="7" class="no-data">{{ languageService.translate('noSubmissionsFound') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Modal -->
+<div *ngIf="showApproveModal" class="modal-overlay" (click)="closeApproveModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3><i class="fa fa-check-circle"></i> {{ languageService.translate('approveVisit') }}</h3>
+      <button class="close-btn" (click)="closeApproveModal()">
+        <i class="fa fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p><strong>{{ languageService.translate('vessel') }}:</strong> {{ selectedNotification?.vesselName || '-' }}</p>
+      <p><strong>ETA:</strong> {{ formatDate(selectedNotification?.entryDate || '') }}</p>
+
+      <div class="form-group">
+        <label>{{ languageService.translate('assignDock') }}:</label>
+        <select [(ngModel)]="selectedDockId" class="dock-select">
+          <option value="">{{ languageService.translate('selectDock') }}</option>
+          <option *ngFor="let dock of docks" [value]="dock.id">
+            {{ dock.name }} ({{ dock.location }})
+          </option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-success" (click)="approveNotification()">
+        <i class="fa fa-check"></i> {{ languageService.translate('confirm') }}
+      </button>
+      <button class="btn btn-secondary" (click)="closeApproveModal()">
+        <i class="fa fa-times"></i> {{ languageService.translate('cancel') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject Modal -->
+<div *ngIf="showRejectModal" class="modal-overlay" (click)="closeRejectModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3><i class="fa fa-times-circle"></i> {{ languageService.translate('rejectVisit') }}</h3>
+      <button class="close-btn" (click)="closeRejectModal()">
+        <i class="fa fa-times"></i>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p><strong>{{ languageService.translate('vessel') }}:</strong> {{ selectedNotification?.vesselName || '-' }}</p>
+
+      <div class="form-group">
+        <label>{{ languageService.translate('rejectionReason') }}:</label>
+        <textarea
+          [(ngModel)]="rejectionReason"
+          rows="4"
+          placeholder="Enter reason for rejection..."
+          class="rejection-textarea"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" (click)="rejectNotification()">
+        <i class="fa fa-times"></i> {{ languageService.translate('confirm') }}
+      </button>
+      <button class="btn btn-secondary" (click)="closeRejectModal()">
+        <i class="fa fa-ban"></i> {{ languageService.translate('cancel') }}
+      </button>
+    </div>
+  </div>
+</div>
+>

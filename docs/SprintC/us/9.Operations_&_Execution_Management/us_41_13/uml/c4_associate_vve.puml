@@ -1,0 +1,81 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA" as SPA
+participant "IncidentController" as Controller
+participant "IncidentService" as Service
+participant "Incident" as Domain
+participant "IncidentRepo" as Repo
+database "MongoDB" as DB
+
+== Associate Incident with VVE ==
+activate Operator
+Operator -> SPA : Select incident\nClick "Add Affected VVE"
+activate SPA
+
+SPA -> SPA : Display VVE selection dialog\n(list of active/upcoming VVEs)
+
+Operator -> SPA : Select VVE(s) to associate
+SPA -> Controller : POST /incidents/:id/affectedVVEs/:vveId
+deactivate SPA
+activate Controller
+
+Controller -> Service : addAffectedVVE(incidentId, vveId)
+deactivate Controller
+activate Service
+
+Service -> Repo : findByIdentifier(incidentId)
+activate Repo
+Repo -> DB : findOne({identifier})
+activate DB
+DB --> Repo : incident document
+deactivate DB
+Repo --> Service : Incident
+deactivate Repo
+
+Service -> Domain : incident.addAffectedVVE(vveId)
+activate Domain
+
+Domain -> Domain : Validate\n• VVE not already in list\n• Incident is ACTIVE
+
+Domain -> Domain : Add vveId to affectedVVEs array
+
+Domain --> Service : Result<void> (success)
+deactivate Domain
+
+Service -> Repo : save(incident)
+activate Repo
+Repo -> DB : updateOne({identifier},\n{$push: {affectedVVEs: vveId}})
+activate DB
+DB --> Repo : updated document
+deactivate DB
+Repo --> Service : Incident
+deactivate Repo
+
+Service --> Controller : Result<IncidentDTO>\n(with updated affectedVVEs)
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 200 OK\n(IncidentDTO)
+deactivate Controller
+activate SPA
+
+SPA --> Operator : Display success\nShow updated list of affected VVEs
+deactivate SPA
+deactivate Operator
+
+note right of Domain
+  **Affected VVE Options:**
+  1. Specific VVEs: Manual selection
+  2. All Ongoing: affectsAllOngoing=true
+  3. Upcoming: affectsUpcoming=true
+  
+  Can combine multiple options
+end note
+
+@enduml

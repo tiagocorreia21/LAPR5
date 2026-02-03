@@ -1,0 +1,217 @@
+<!-- Missing Operation Plans Section - US 4.1.5 -->
+<div class="missing-operation-plans-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-exclamation-triangle"></i>
+        {{ t('missingOperationPlans') }}
+      </h1>
+      <p class="subtitle">{{ t('missingOperationPlansSubtitle') }}</p>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="statistics-card">
+    <div class="stat-item">
+      <i class="fas fa-ship"></i>
+      <div class="stat-content">
+        <div class="stat-value">{{ totalCount }}</div>
+        <div class="stat-label">{{ t('totalVVNsWithoutPlans') }}</div>
+      </div>
+    </div>
+    <div class="stat-item">
+      <i class="fas fa-calendar-alt"></i>
+      <div class="stat-content">
+        <div class="stat-value">{{ vvnsByDate.size }}</div>
+        <div class="stat-label">{{ t('datesAffected') }}</div>
+      </div>
+    </div>
+    <div class="stat-item">
+      <i class="fas fa-filter"></i>
+      <div class="stat-content">
+        <div class="stat-value">{{ filteredVvns.length }}</div>
+        <div class="stat-label">{{ t('currentlyDisplayed') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-section">
+    <app-search-bar
+      [filters]="searchFilters"
+      (searchChange)="onSearchChange($event)">
+    </app-search-bar>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="isLoading" class="loading-container">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>{{ t('loadingVVNs') }}</p>
+  </div>
+
+  <!-- No Results Message -->
+  <div *ngIf="!isLoading && filteredVvns.length === 0" class="no-results">
+    <i class="fas fa-check-circle"></i>
+    <h3>{{ t('noVVNsWithoutPlans') }}</h3>
+    <p>{{ t('allVvnsHavePlans') }}</p>
+  </div>
+
+  <!-- VVNs Grouped by Date -->
+  <div *ngIf="!isLoading && filteredVvns.length > 0" class="vvns-by-date">
+    <div *ngFor="let date of getSortedDates()" class="date-group">
+
+      <!-- Date Header -->
+      <div class="date-header" (click)="toggleDateExpansion(date)">
+        <div class="date-info">
+          <i class="fas fa-calendar-day"></i>
+          <div>
+            <h3>{{ formatDate(date) }}</h3>
+            <span class="vvn-count">{{ vvnsByDate.get(date)?.length }} VVN(s)</span>
+          </div>
+        </div>
+        <div class="date-actions">
+          <button
+            class="btn-regenerate"
+            (click)="openRegenerateModal(date); $event.stopPropagation()"
+            [title]="t('regeneratePlansTooltip')"
+            [disabled]="isRegenerating">
+            <i class="fas fa-sync-alt"></i>
+            {{ t('regeneratePlans') }}
+          </button>
+          <i [class]="expandedDate === date ? 'fas fa-chevron-up' : 'fas fa-chevron-down'"></i>
+        </div>
+      </div>
+
+      <!-- VVN List (Expanded) -->
+      <div *ngIf="expandedDate === date" class="vvn-list">
+        <div *ngFor="let vvn of vvnsByDate.get(date)" class="vvn-card">
+          <div class="vvn-header">
+            <div class="vessel-info">
+              <i class="fas fa-ship"></i>
+              <h4>{{ vvn.vesselName }}</h4>
+            </div>
+          </div>
+          <div class="vvn-details">
+            <div class="detail-row">
+              <i class="fas fa-sign-in-alt"></i>
+              <span class="label">{{ t('arrivalTime') }}:</span>
+              <span class="value">{{ formatDateTime(vvn.arrivalTime) }}</span>
+            </div>
+            <div class="detail-row">
+              <i class="fas fa-sign-out-alt"></i>
+              <span class="label">{{ t('departureTime') }}:</span>
+              <span class="value">{{ formatDateTime(vvn.departureTime) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Regeneration Modal -->
+  <div *ngIf="showRegenerateModal" class="modal-overlay" (click)="closeRegenerateModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-sync-alt"></i>
+          {{ t('regeneratePlansForDate') }}
+        </h3>
+        <button class="close-btn" (click)="closeRegenerateModal()" [disabled]="isRegenerating">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body">
+
+        <!-- Warning Banner -->
+        <div class="warning-banner">
+          <i class="fas fa-exclamation-triangle"></i>
+          <div>
+            <strong>{{ t('warning') }}</strong>
+            <p>{{ t('regenerationWarning') }}</p>
+          </div>
+        </div>
+
+        <!-- Modal Information -->
+        <div class="modal-info">
+          <div class="info-row">
+            <span class="label">
+              <i class="fas fa-calendar"></i>
+              {{ t('targetDate') }}:
+            </span>
+            <span class="value">{{ formatDate(selectedDate!) }}</span>
+          </div>
+          <div class="info-row">
+            <span class="label">
+              <i class="fas fa-ship"></i>
+              {{ t('vvnsAffected') }}:
+            </span>
+            <span class="value">{{ vvnsByDate.get(selectedDate!)?.length }}</span>
+          </div>
+        </div>
+
+        <!-- Algorithm Selection -->
+        <div class="form-group">
+          <label for="algorithm">
+            <i class="fas fa-cog"></i>
+            {{ t('selectAlgorithm') }}:
+          </label>
+          <select
+            id="algorithm"
+            class="form-control"
+            [(ngModel)]="selectedAlgorithm"
+            [disabled]="isRegenerating">
+            <option *ngFor="let algo of availableAlgorithms" [value]="algo">
+              {{ algo }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Algorithm Information -->
+        <div class="algorithm-info">
+          <h4><i class="fas fa-info-circle"></i> {{ t('selectAlgorithm') }}</h4>
+          <div class="algo-item">
+            <strong>OPTIMAL:</strong>
+            <span>Best quality, slowest execution time</span>
+          </div>
+          <div class="algo-item">
+            <strong>HEURISTIC:</strong>
+            <span>Balanced quality and speed</span>
+          </div>
+          <div class="algo-item">
+            <strong>GENETIC:</strong>
+            <span>Evolutionary approach, good for complex scenarios</span>
+          </div>
+          <div class="algo-item">
+            <strong>AUTO:</strong>
+            <span>System automatically selects best algorithm</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button
+          class="btn-secondary"
+          (click)="closeRegenerateModal()"
+          [disabled]="isRegenerating">
+          <i class="fas fa-times"></i>
+          {{ t('cancel') }}
+        </button>
+        <button
+          class="btn-primary"
+          (click)="confirmRegeneration()"
+          [disabled]="isRegenerating">
+          <i [class]="isRegenerating ? 'fas fa-spinner fa-spin' : 'fas fa-check'"></i>
+          {{ isRegenerating ? t('regenerating') : t('confirmRegeneration') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

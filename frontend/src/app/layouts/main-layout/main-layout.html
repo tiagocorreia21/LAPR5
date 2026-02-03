@@ -1,0 +1,73 @@
+<div class="layout-container">
+  <aside class="sidebar">
+    <a [routerLink]="['profile']" class="logo-section">
+      <img src="/assets/images/logo_bilbaoport.png" alt="Bilbao Port logo" class="logo-img" />
+      <div class="brand">
+        <span class="org">Bilbao Port</span>
+        <span class="role">{{ getRoleDisplayName(currentRole) }}</span>
+      </div>
+    </a>
+
+    <nav class="sidebar-nav">
+      <!-- Home Button -->
+      <a
+        [routerLink]="getHomePath()"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{exact: true}"
+        class="nav-item home-btn">
+        <i class="fa fa-home"></i>
+        <span>{{ t('dashboard') }}</span>
+      </a>
+
+      <!-- Divider -->
+      <div class="nav-divider"></div>
+
+      <!-- Module Links -->
+      <a
+        *ngFor="let item of getVisibleSidebarItems()"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [class.nav-item]="true"
+        [class.highlight-item]="item.highlight">
+        <i [class]="item.icon"></i>
+        <span>{{ t(item.labelKey) }}</span>
+        <span *ngIf="item.badge" class="nav-badge">{{ item.badge }}</span>
+      </a>
+
+      <!-- Divider -->
+      <div class="nav-divider"></div>
+
+      <!-- Language Selector -->
+      <div class="language-selector">
+        <a href="javascript:void(0)"
+           (click)="setLanguage('PT')"
+           class="lang-option"
+           [class.active]="currentLanguage === 'PT'">PT</a>
+        <span class="separator">|</span>
+        <a href="javascript:void(0)"
+           (click)="setLanguage('EN')"
+           class="lang-option"
+           [class.active]="currentLanguage === 'EN'">EN</a>
+        <span class="separator">|</span>
+        <a href="javascript:void(0)"
+           (click)="setLanguage('ES')"
+           class="lang-option"
+           [class.active]="currentLanguage === 'ES'">ES</a>
+      </div>
+
+      <!-- Auth0 Profile -->
+      <div class="auth0-profile-section">
+        <app-profile></app-profile>
+      </div>
+
+      <!-- Logout Button -->
+      <div class="auth0-logout-section">
+        <app-logout-button></app-logout-button>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

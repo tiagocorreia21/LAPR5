@@ -1,0 +1,75 @@
+﻿@startuml
+
+left to right direction
+
+actor ProjectManager as pm
+
+'2.1.1
+pm --> (UC26: Setup project tools.)
+
+'2.3.1
+pm --> (UC27: Preparate summary presentation)
+
+'2.3.2
+pm --> (UC28: Analyze the organizational structure of the client)
+
+'2.3.3
+pm --> (UC28: Suggest improvements to the organization's structure or rules)
+
+'2.3.4
+pm --> (UC29: Identify and comment on the organization's values, vision and mission)
+
+'2.3.5
+pm --> (UC30: Propose one SMART objective for each of the tree management levels)
+
+'2.3.6
+pm --> (UC31: Conduct a SWOT analysis of the organization)
+
+'2.3.7
+pm --> (UC32: Propose a possible strategy for the organization)
+
+
+'3.1.1
+pm --> (UC33: Set up the SPA using a modern framework)
+
+'3.3.1
+pm --> (UC50: I want the team to develop and integrate a 3D visualization module into the SPA)
+
+'3.4.1
+pm --> (UC55: I want the team to develop a dedicated back-end module that provides planning and scheduling algorithms through a REST based API, consuming information from the existing back-end modules)
+
+'3.6.1
+pm --> (UC68: I want to ensure the team understands how the project handles personal data and how that processing may affect the different actors involved, so that all data operations comply with applicable data protection laws)
+
+'3.6.2
+pm --> (UC69: I want the team to understand how to handle a personal data breach, so that any incident is assessed, documented, and notified in accordance with legal requirements)
+
+'3.7.1
+pm --> (UC70: I want the team to describe the main management control instruments used by the organization)
+
+'3.7.2
+pm --> (UC71:  I want the team to identify some KPI used at different management levels and justify their adequacy, so that we can understand how performance is measured and managed in relation to the organization’s objectives and activities)
+
+'3.7.3
+pm --> (UC72: I want the team to identify whether the organization uses management information systems and analyze their implications for management and decision-making)
+
+'3.7.4
+pm --> (UC73: I want the team to analyze the leadership styles present in the organization and their impact on organizational culture and performance)
+
+'3.7.5
+pm --> (UC74: I want the team to identify motivational practices used by the organization, relating them to employee needs and reward mechanisms)
+
+'3.7.6
+pm --> (UC75: I want the team to document the organization’s HR policies and practices)
+
+'3.7.7
+pm --> (UC76: I want the team to identify examples of how the organization contributes to the United Nations Sustainable Development Goals, justifying their relevance)
+
+'3.7.8
+pm --> (UC77: I want the team to provide examples of practices that promote productivity within the organization, justifying their impact)
+
+'3.7.9
+pm --> (UC78: I want the team to identify existing circular economy practices within the organization and relate them to the ReSOLVE strategies)
+
+
+@enduml

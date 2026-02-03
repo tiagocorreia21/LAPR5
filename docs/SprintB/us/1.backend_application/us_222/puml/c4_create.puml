@@ -1,0 +1,61 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "VesselController" as Controller
+participant "VesselService" as Service
+participant "VesselRepository" as Repo
+participant "VesselTypeRepository" as VesselTypeRepo
+
+== Create Vessel ==
+activate Officer
+Officer -> UI : HTTP POST /vessels (VesselDTO)
+activate UI
+
+UI -> Controller : createVessel(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : createVessel(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validate(dto)\n• IMO format (7 digits + check digit)\n• uniqueness (IMO number)\n• required fields
+
+Service -> Service : validateImoCheckDigit(dto.imoNumber)
+
+Service -> Repo : existsByImo(dto.imoNumber)
+activate Repo
+Repo --> Service : false
+deactivate Repo
+
+Service -> VesselTypeRepo : findByName(dto.vesselTypeName)
+activate VesselTypeRepo
+VesselTypeRepo --> Service : VesselType entity
+deactivate VesselTypeRepo
+
+Service -> Service : map DTO to Vessel entity
+
+Service -> Repo : save(Vessel)
+activate Repo
+Repo --> Service : Vessel saved
+deactivate Repo
+
+Service --> Controller : success(VesselDTO)
+deactivate Service
+activate Controller
+'HTTP 201 CREATED - > "O recurso foi criado com sucesso."
+Controller --> UI : HTTP 201 Created (VesselDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success
+deactivate UI
+deactivate Officer
+
+@enduml

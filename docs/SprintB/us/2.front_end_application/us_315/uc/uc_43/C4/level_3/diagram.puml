@@ -1,0 +1,17 @@
+@startuml
+
+package "Frontend (Angular)" {
+
+  component "SAO Component" as SAO
+  component "SAR Component" as SAR
+  component "SAO Service" as SAO_SVC
+  component "SAR Service" as SAR_SVC
+}
+
+SAO --> SAO_SVC : uses
+SAR --> SAR_SVC : uses
+
+SAO_SVC --> "Backend API" : HTTP /api/sao
+SAR_SVC --> "Backend API" : HTTP /api/sar
+
+@enduml

@@ -1,0 +1,51 @@
+@startuml
+
+skinparam participant {
+		BackgroundColor #7ACFF5
+		BorderColor #000000
+}
+
+actor "Shipping Agent Representative (S.A.R.)" as Operator
+participant "UI" as UI
+participant "VVNController" as Controller
+participant "VVNService" as Service
+participant "VVNRepository" as Repo
+
+== View / Search Vessel Visit Notifications ==
+
+activate Operator
+Operator -> UI : HTTP Request GET VVN
+deactivate Operator
+
+activate UI
+UI -> Controller : searchVVNs(filters)
+deactivate UI
+
+activate Controller
+Controller -> Service : searchVVNs(filters)
+deactivate Controller
+
+activate Service
+
+Service -> Repo : search(filters)
+deactivate Service
+
+activate Repo
+
+Repo --> Service : VVNResult<VvnListItemDto>
+deactivate Repo
+
+activate Service
+Service --> Controller : VVNResult<VvnListItemDto>
+deactivate Service
+
+activate Controller
+Controller --> UI : VVNResult<VvnListItemDto>
+deactivate Controller
+
+activate UI
+UI --> Operator : VVN list (show dockId for in progress, pending, approved \n with current dock assignment, or rejected with reason)
+deactivate UI
+
+
+@enduml

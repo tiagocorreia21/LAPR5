@@ -1,0 +1,251 @@
+<div class="module-container">
+  <!-- Module Header -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-cubes"></i> Physical Resources Management</h2>
+      <p class="subtitle">Manage cranes, forklifts, trucks and containers for port operations</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> Add New Resource
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-bar">
+    <i class="fa fa-search"></i>
+    <input
+      type="text"
+      [(ngModel)]="searchQuery"
+      [ngModelOptions]="{standalone: true}"
+      (input)="filterResources()"
+      placeholder="Search by name, type, status, serial number, or location..."
+      class="search-input">
+    @if (searchQuery) {
+      <button class="clear-search" (click)="searchQuery = ''; filterResources()">
+        <i class="fa fa-times"></i>
+      </button>
+    }
+  </div>
+
+  <!-- Create Form -->
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>Create New Resource</h3>
+      <form (ngSubmit)="createResource()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="name">Resource Name *</label>
+            <input
+              type="text"
+              id="name"
+              [(ngModel)]="newResource.name"
+              name="name"
+              placeholder="e.g., STS Crane A1"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="type">Type *</label>
+            <select
+              id="type"
+              [(ngModel)]="newResource.type"
+              name="type"
+              required>
+              @for (type of resourceTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="serialNumber">Serial Number *</label>
+            <input
+              type="text"
+              id="serialNumber"
+              [(ngModel)]="newResource.serialNumber"
+              name="serialNumber"
+              placeholder="e.g., STS-001-2023"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="location">Location *</label>
+            <input
+              type="text"
+              id="location"
+              [(ngModel)]="newResource.location"
+              name="location"
+              placeholder="e.g., Dock 1"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="capacity">Capacity</label>
+            <input
+              type="text"
+              id="capacity"
+              [(ngModel)]="newResource.capacity"
+              name="capacity"
+              placeholder="e.g., 65 tons">
+          </div>
+
+          <div class="form-group">
+            <label for="status">Status *</label>
+            <select
+              id="status"
+              [(ngModel)]="newResource.status"
+              name="status"
+              required>
+              @for (status of resourceStatuses; track status) {
+                <option [value]="status">{{ status }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Create Resource
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Resources List -->
+  <div class="resources-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>Loading resources...</p>
+      </div>
+    }
+
+    @if (!isLoading && resources.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-cubes"></i>
+        <p>No resources found</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-plus"></i> Create First Resource
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && resources.length > 0 && filteredResources.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-search"></i>
+        <p>No resources match your search</p>
+        <button class="btn btn-secondary btn-sm" (click)="searchQuery = ''; filterResources()">
+          <i class="fa fa-times"></i> Clear Search
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && filteredResources.length > 0) {
+      <div class="resources-grid">
+        @for (resource of filteredResources; track resource.id) {
+          <div class="resource-card">
+            <div class="card-header">
+              <div class="resource-icon">
+                <i class="fa {{ getTypeIcon(resource.type) }}"></i>
+              </div>
+              <div class="resource-info">
+                <h3>{{ resource.name }}</h3>
+                <span class="resource-type">{{ resource.type }}</span>
+              </div>
+              <div class="resource-status {{ getStatusClass(resource.status) }}">
+                {{ resource.status }}
+              </div>
+            </div>
+
+            <div class="card-body">
+              @if (editingResourceId === resource.id) {
+                <!-- Edit Form -->
+                <div class="edit-form">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label>Resource Name</label>
+                      <input type="text" [(ngModel)]="resource.name" name="name_{{resource.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="form-group">
+                      <label>Type</label>
+                      <select [(ngModel)]="resource.type" name="type_{{resource.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                        @for (type of resourceTypes; track type) {
+                          <option [value]="type">{{ type }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Serial Number</label>
+                      <input type="text" [(ngModel)]="resource.serialNumber" name="serialNumber_{{resource.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="form-group">
+                      <label>Location</label>
+                      <input type="text" [(ngModel)]="resource.location" name="location_{{resource.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="form-group">
+                      <label>Capacity</label>
+                      <input type="text" [(ngModel)]="resource.capacity" name="capacity_{{resource.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="form-group">
+                      <label>Status</label>
+                      <select [(ngModel)]="resource.status" name="status_{{resource.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                        @for (status of resourceStatuses; track status) {
+                          <option [value]="status">{{ status }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                  <div class="edit-actions">
+                    <button class="btn btn-primary btn-sm" (click)="saveResource(resource)">
+                      <i class="fa fa-save"></i> Save
+                    </button>
+                    <button class="btn btn-secondary btn-sm" (click)="cancelEdit()">
+                      <i class="fa fa-times"></i> Cancel
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <!-- View Mode -->
+                <div class="details">
+                  <div class="detail-item">
+                    <i class="fa fa-barcode"></i>
+                    <span>SN: {{ resource.serialNumber }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <i class="fa fa-map-marker"></i>
+                    <span>{{ resource.location }}</span>
+                  </div>
+                  @if (resource.capacity) {
+                    <div class="detail-item">
+                      <i class="fa fa-weight"></i>
+                      <span>{{ resource.capacity }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="card-actions">
+              @if (editingResourceId !== resource.id) {
+                <button
+                  class="btn btn-edit btn-sm"
+                  (click)="editResource(resource)">
+                  <i class="fa fa-edit"></i> Edit
+                </button>
+                <button
+                  class="btn btn-delete btn-sm"
+                  (click)="deleteResource(resource.id || '')">
+                  <i class="fa fa-trash"></i> Delete
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

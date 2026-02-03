@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Porto 3D - Visualização</title>
+  <link rel="icon" href="./logo_bilbaoport.ico" />
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #87CEEB;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #info {
+      position: absolute;
+      top: 20px;
+      left: 40px;
+      color: white;
+      background-color: rgba(147, 145, 145, 0.5);
+      padding: 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      z-index: 10;
+    }
+    #lightToggle {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      padding: 12px 20px;
+      background-color: rgba(0, 0, 0, 0.7);
+      color: white;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 10;
+      font-family: Arial, sans-serif;
+      min-width: 100px;
+      text-align: center;
+    }
+    #lightToggle:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+    /* Indicador de modo Foco (não clicável) */
+    #focusIndicator {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      padding: 12px 20px;
+      background-color: rgba(0, 0, 0, 0.7);
+      color: #ffff00;
+      border: 2px solid rgba(255, 255, 0, 0.8);
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      z-index: 10;
+      font-family: Arial, sans-serif;
+      pointer-events: none;
+      display: none;
+      min-width: 100px;
+      text-align: center;
+    }
+    #objectInfoPanel {
+      position: absolute;
+      top: 100px;
+      right: 40px;
+      width: 300px;
+      max-height: 80vh;
+      background-color: rgba(0, 0, 0, 0.85);
+      color: white;
+      padding: 20px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      font-size: 14px;
+      z-index: 100;
+      display: none;
+      overflow-y: auto;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+    #objectInfoPanel.visible {
+      display: block;
+    }
+    #objectInfoPanel h3 {
+      margin-top: 0;
+      margin-bottom: 15px;
+      color: #ffff00;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+      padding-bottom: 10px;
+    }
+    #objectInfoPanel .info-row {
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    #objectInfoPanel .info-label {
+      font-weight: bold;
+      color: #aaaaaa;
+    }
+    #objectInfoPanel .info-value {
+      color: #ffffff;
+      text-align: right;
+    }
+    #objectInfoPanel .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 24px;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      line-height: 24px;
+    }
+    #objectInfoPanel .close-btn:hover {
+      color: #ffff00;
+    }
+    #objectInfoPanel .info-separator {
+      height: 2px;
+      background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.3), transparent);
+      margin: 15px 0;
+    }
+    #objectInfoPanel .restricted-notice {
+      background-color: rgba(204, 0, 0, 0.2);
+      border: 1px solid rgba(204, 0, 0, 0.5);
+      border-radius: 5px;
+      padding: 10px;
+      margin-top: 10px;
+      text-align: center;
+    }
+    #objectInfoPanel .restricted-notice small {
+      color: #ff6666;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    #vesselStatusLegend {
+      position: absolute;
+      top: 140px;
+      left: 40px;
+      background-color: rgba(0, 0, 0, 0.75);
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      font-size: 13px;
+      z-index: 10;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+    #vesselStatusLegend h4 {
+      margin: 0 0 10px 0;
+      color: #ffff00;
+      font-size: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+      padding-bottom: 5px;
+    }
+    #vesselStatusLegend .legend-item {
+      display: flex;
+      align-items: center;
+      margin: 8px 0;
+    }
+    #vesselStatusLegend .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 3px;
+      margin-right: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    #vesselStatusLegend .legend-label {
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <strong>Porto 3D - Visualização</strong><br>
+    Use o mouse para rotacionar a câmera<br>
+    Scroll para zoom<br>
+    Clique para selecionar objeto<br>
+    Pressione 'i' para informações
+  </div>
+
+  <!-- Legenda de Status dos Navios -->
+  <div id="vesselStatusLegend">
+    <h4>🚢 Status dos Navios</h4>
+    <div class="legend-item">
+      <div class="legend-color" style="background-color: #ff0000;"></div>
+      <span class="legend-label">Waiting - Aguardando</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background-color: #ffff00;"></div>
+      <span class="legend-label">En Route - A caminho</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background-color: #0000ff;"></div>
+      <span class="legend-label">Loading - Carregando</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-color" style="background-color: #00ff00;"></div>
+      <span class="legend-label">Unloading - Descarregando</span>
+    </div>
+  </div>
+
+  <button id="lightToggle">Ambiente</button>
+
+  <!-- Painel de informações do objeto -->
+  <div id="objectInfoPanel">
+    <button class="close-btn" id="closeInfoPanel">&times;</button>
+    <h3 id="objectInfoTitle">Informações do Objeto</h3>
+    <div id="objectInfoContent"></div>
+  </div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/assets/three/build/three.module.js",
+        "three/addons/": "/assets/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

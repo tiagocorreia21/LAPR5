@@ -1,0 +1,41 @@
+﻿@startuml
+
+title Docks DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Docks" <<aggregate>> {
+  class Dock <<Aggregate>> <<Root>> {
+    - dockId: Identity
+  }
+      class name <<Shared Reference>>
+      class dockside <<value object>>
+      class location <<Shared Reference>>
+      class maxTEU <<value object>>
+      class STSCrane <<value object>>
+
+      class DockType <<Entity>> {
+        - typeId: Identity
+      }
+
+      enum DockStatus {
+        AVAILABLE
+        MAINTENANCE
+        OCCUPIED
+      }
+        Dock "0..*" --* "1" DockType : has
+        Dock "1" --* "1" name
+        DockType "1" --* "1" dockside
+        Dock "1" --* "1" location
+        DockType "1" --* "1" maxTEU
+        DockType "1" --* "1" STSCrane
+        Dock "1" --* "1" DockStatus
+}
+ 
+ @enduml

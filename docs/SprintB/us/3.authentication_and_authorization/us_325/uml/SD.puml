@@ -1,0 +1,103 @@
+﻿@startuml
+
+autonumber
+
+title US325 Sequence Diagram
+
+participant AppUserController as controller
+participant AppUserService as service
+participant AppUserRepository as repo
+participant AppUser as user
+database db
+    
+-> controller: PUT /UserDTO {UserDto data}
+
+activate controller
+
+controller -> service: existsById(UserDTO.id)
+
+deactivate controller
+
+activate service
+
+service -> repo: existsById(UserDTO.id)
+
+activate repo
+
+repo -> db: existsById(id)
+
+activate db
+
+db -> repo: exists? (true/false)
+
+deactivate db
+
+alt (exists)
+    repo --> service: returns true
+    service --> controller: continue (exists)
+    activate controller
+else (not found)
+    repo --> service: returns false
+    deactivate repo
+    service --> controller: returns error 404 / not found
+    deactivate service
+end
+
+controller -> service: updateRole(UserDTO)
+
+deactivate controller
+
+activate service
+
+alt (validation)
+    service -> service: validate(user)
+else (validation fails)
+    service -> service: validate(user)
+    service -> controller: invalid attribute
+end
+
+service -> mapper: mapToUser(UserDTO)
+
+deactivate service
+
+activate mapper
+
+mapper --> user**: <<update>>
+
+mapper --> service: returns user
+
+activate service
+
+service -> repo: update(User)
+
+activate repo
+
+repo -> db: update user
+
+activate db
+
+repo <-- db: returns user
+
+deactivate db
+
+repo --> service: returns user
+
+deactivate repo
+
+service -> mapper: mapToDTO(UserDTO)
+
+mapper --> service: returns UserDto
+
+deactivate mapper
+
+service --> controller: returns userDTO
+
+deactivate service
+
+activate controller
+
+<-- controller: returns success message
+
+deactivate controller
+
+@enduml

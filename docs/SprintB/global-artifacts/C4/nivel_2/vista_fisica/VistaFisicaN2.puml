@@ -1,0 +1,39 @@
+﻿@startuml
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "APRAM Infrastructure" {
+  node "Web Server" as Web {
+    component "Visualization (UI)" as UI
+  }
+
+  node "Backend" as App {
+    component "Backend" as Backend
+  }
+
+  node "Database Server" as DB {
+    database "APB Database" as Database
+  }
+
+  node "Planning" as pl {
+    component "Planning" as Planning
+  }
+}
+
+node "Auth0 IAM Provider" as IAM {
+  component "OAuth2/OIDC Endpoints" as IAMService
+}
+
+UI --> Backend : HTTPS / REST API
+UI --> Planning
+Planning --> Backend
+Backend --> Database : Docker + PostgreSQL
+
+' Interação com o IAM externo
+UI --> IAMService : Redirect to Auth0 login (OAuth2/OIDC)
+IAMService --> UI : Redirect back with ID/Access tokens
+Backend --> IAMService : Token validation / JWKS / UserInfo (HTTPS)
+@enduml

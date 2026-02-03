@@ -1,0 +1,219 @@
+<div class="system-settings-container">
+  <!-- Header -->
+  <div class="settings-header">
+    <div class="header-content">
+      <div class="header-title">
+        <i class="fa fa-cog"></i>
+        <h1>System Settings</h1>
+      </div>
+      <p class="header-subtitle">Configure global system parameters and preferences</p>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="importSettings()">
+        <i class="fa fa-upload"></i>
+        Import
+      </button>
+      <button class="btn btn-secondary" (click)="exportSettings()">
+        <i class="fa fa-download"></i>
+        Export
+      </button>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="settings-search">
+    <i class="fa fa-search"></i>
+    <input
+      type="text"
+      placeholder="Search settings..."
+      [(ngModel)]="searchQuery"
+      class="search-input"
+    />
+    @if (searchQuery) {
+      <button class="clear-search" (click)="searchQuery = ''">
+        <i class="fa fa-times"></i>
+      </button>
+    }
+  </div>
+
+  <!-- Statistics -->
+  <div class="settings-stats">
+    <div class="stat-card">
+      <i class="fa fa-th-large"></i>
+      <div class="stat-content">
+        <span class="stat-value">{{ categories.length }}</span>
+        <span class="stat-label">Categories</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <i class="fa fa-cog"></i>
+      <div class="stat-content">
+        <span class="stat-value">{{ getTotalSettings() }}</span>
+        <span class="stat-label">Total Settings</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <i class="fa fa-check-circle"></i>
+      <div class="stat-content">
+        <span class="stat-value">Active</span>
+        <span class="stat-label">System Status</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-state">
+      <i class="fa fa-spinner fa-spin"></i>
+      <p>Loading settings...</p>
+    </div>
+  }
+
+  <!-- Settings Categories -->
+  @if (!isLoading) {
+    <div class="settings-categories">
+      @for (category of getFilteredCategories(); track category.name) {
+        <div class="category-card" [class.active]="isCategoryActive(category.name)">
+          <!-- Category Header -->
+          <div class="category-header" (click)="toggleCategory(category.name)">
+            <div class="category-info">
+              <div class="category-icon">
+                <i [class]="category.icon"></i>
+              </div>
+              <div class="category-title">
+                <h2>{{ category.name }}</h2>
+                <p>{{ category.description }}</p>
+              </div>
+            </div>
+            <div class="category-meta">
+              <span class="settings-count">{{ category.settings.length }} settings</span>
+              <i class="fa" [class.fa-chevron-down]="!isCategoryActive(category.name)"
+                           [class.fa-chevron-up]="isCategoryActive(category.name)"></i>
+            </div>
+          </div>
+
+          <!-- Category Content (Expandable) -->
+          @if (isCategoryActive(category.name)) {
+            <div class="category-content">
+              <div class="settings-list">
+                @for (setting of category.settings; track setting.id) {
+                  <div class="setting-item">
+                    <div class="setting-info">
+                      <h3 class="setting-name">{{ setting.name }}</h3>
+                      <p class="setting-description">{{ setting.description }}</p>
+                    </div>
+
+                    <div class="setting-control">
+                      <!-- Boolean (Toggle) -->
+                      @if (setting.type === 'boolean') {
+                        <label class="toggle-switch">
+                          <input
+                            type="checkbox"
+                            [(ngModel)]="setting.value"
+                            (change)="saveSetting(setting)"
+                          />
+                          <span class="toggle-slider"></span>
+                        </label>
+                      }
+
+                      <!-- Text Input -->
+                      @if (setting.type === 'text') {
+                        <div class="input-group">
+                          @if (!setting.isEditing) {
+                            <div class="value-display">
+                              <span>{{ setting.value }}</span>
+                              <button class="btn-icon" (click)="startEdit(setting)">
+                                <i class="fa fa-edit"></i>
+                              </button>
+                            </div>
+                          }
+                          @if (setting.isEditing) {
+                            <div class="edit-group">
+                              <input
+                                type="text"
+                                [(ngModel)]="setting.value"
+                                class="form-input"
+                              />
+                              <button class="btn-icon btn-success" (click)="saveSetting(setting)">
+                                <i class="fa fa-check"></i>
+                              </button>
+                              <button class="btn-icon btn-cancel" (click)="cancelEdit(setting)">
+                                <i class="fa fa-times"></i>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+
+                      <!-- Number Input -->
+                      @if (setting.type === 'number') {
+                        <div class="input-group">
+                          @if (!setting.isEditing) {
+                            <div class="value-display">
+                              <span>{{ setting.value }} @if (setting.unit) {<small>{{ setting.unit }}</small>}</span>
+                              <button class="btn-icon" (click)="startEdit(setting)">
+                                <i class="fa fa-edit"></i>
+                              </button>
+                            </div>
+                          }
+                          @if (setting.isEditing) {
+                            <div class="edit-group">
+                              <input
+                                type="number"
+                                [(ngModel)]="setting.value"
+                                class="form-input"
+                              />
+                              @if (setting.unit) {
+                                <span class="input-unit">{{ setting.unit }}</span>
+                              }
+                              <button class="btn-icon btn-success" (click)="saveSetting(setting)">
+                                <i class="fa fa-check"></i>
+                              </button>
+                              <button class="btn-icon btn-cancel" (click)="cancelEdit(setting)">
+                                <i class="fa fa-times"></i>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+
+                      <!-- Select Dropdown -->
+                      @if (setting.type === 'select') {
+                        <select
+                          [(ngModel)]="setting.value"
+                          (change)="saveSetting(setting)"
+                          class="form-select"
+                        >
+                          @for (option of setting.options; track option) {
+                            <option [value]="option">{{ option }}</option>
+                          }
+                        </select>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- Category Actions -->
+              <div class="category-actions">
+                <button class="btn btn-outline" (click)="resetToDefaults(category)">
+                  <i class="fa fa-undo"></i>
+                  Reset to Defaults
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (getFilteredCategories().length === 0) {
+        <div class="empty-state">
+          <i class="fa fa-search"></i>
+          <h3>No settings found</h3>
+          <p>Try adjusting your search query</p>
+        </div>
+      }
+    </div>
+  }
+</div>

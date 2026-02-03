@@ -1,0 +1,48 @@
+﻿@startuml
+
+title Implementation View - Level 2
+
+left to right direction
+
+skinparam linetype ortho
+
+skinparam title {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "System" {
+
+  node "Frontend"
+
+  node "Backend" 
+  node "Planning"
+  node "OEM"
+  
+  node "Database1"
+  node "Database2"
+  
+  Frontend -> Backend
+  Frontend -> Planning
+  Frontend -> OEM
+  
+  Planning -> Backend
+  
+  OEM --> Backend
+  OEM -right-> "Database2"
+  
+  Backend --> Database1
+}
+
+node "Auth0 IAM Provider" as IAM
+
+Frontend --> IAM
+
+@enduml

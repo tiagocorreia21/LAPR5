@@ -1,0 +1,241 @@
+<div class="module-container">
+  <!-- Debug: Component is rendering -->
+  <div style="background: rgba(0,255,0,0.1); padding: 10px; margin-bottom: 10px; border: 1px solid lime;">
+    ✅ Operation Plan Generation Component Loaded - Target Day: {{ targetDay }}
+  </div>
+
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-magic"></i> {{ t('generateOperationPlans') }}</h2>
+      <p class="subtitle">{{ t('generatePlansDescription') }}</p>
+    </div>
+  </div>
+
+  <!-- Summary Stats -->
+  @if (previewData) {
+    <div class="stats-container">
+      <div class="stat-card">
+        <i class="fa fa-ship"></i>
+        <div class="stat-content">
+          <span class="stat-value">{{ previewData.metadata.vvnsCount }}</span>
+          <span class="stat-label">{{ t('vvnsPlanned') }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa fa-tasks"></i>
+        <div class="stat-content">
+          <span class="stat-value">{{ previewData.metadata.totalOperations }}</span>
+          <span class="stat-label">{{ t('totalOperations') }}</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <i class="fa fa-cogs"></i>
+        <div class="stat-content">
+          <span class="stat-value">{{ previewData.metadata.algorithmUsed }}</span>
+          <span class="stat-label">{{ t('algorithmUsed') }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Generation Form -->
+  @if (!previewData) {
+    <div class="generation-form">
+      <div class="form-section">
+        <h3><i class="fa fa-sliders"></i> {{ t('planParameters') }}</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="targetDay">{{ t('targetDay') }} *</label>
+            <input
+              type="date"
+              id="targetDay"
+              [(ngModel)]="targetDay"
+              class="form-control"
+              [disabled]="isGeneratingPreview">
+          </div>
+
+          <div class="form-group">
+            <label for="algorithm">{{ t('algorithm') }} *</label>
+            <select
+              id="algorithm"
+              [(ngModel)]="selectedAlgorithm"
+              class="form-control"
+              [disabled]="isGeneratingPreview">
+              @for (algorithm of availableAlgorithms; track algorithm) {
+                <option [value]="algorithm">{{ algorithm }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="info-banner">
+          <i class="fa fa-info-circle"></i>
+          <div>
+            <strong>{{ t('note') }}:</strong>
+            <p>{{ t('generationNote') }}</p>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button
+            class="btn btn-primary btn-lg"
+            (click)="previewPlans()"
+            [disabled]="isGeneratingPreview || !targetDay || !selectedAlgorithm">
+            @if (isGeneratingPreview) {
+              <i class="fa fa-spinner fa-spin"></i> {{ t('generating') }}
+            } @else {
+              <i class="fa fa-eye"></i> {{ t('previewPlans') }}
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Preview Results -->
+  @if (previewData && !isGeneratingPreview) {
+    <div class="preview-section">
+      <div class="preview-header">
+        <h3><i class="fa fa-list-alt"></i> {{ t('planPreview') }}</h3>
+        <div class="preview-actions">
+          <button class="btn btn-secondary" (click)="cancelPreview()" [disabled]="isConfirming">
+            <i class="fa fa-times"></i> {{ t('cancel') }}
+          </button>
+          <button class="btn btn-success" (click)="confirmPlans()" [disabled]="isConfirming">
+            @if (isConfirming) {
+              <i class="fa fa-spinner fa-spin"></i> {{ t('confirming') }}
+            } @else {
+              <i class="fa fa-check"></i> {{ t('confirmPlans') }}
+            }
+          </button>
+        </div>
+      </div>
+
+      <div class="metadata-info">
+        <div class="info-item">
+          <span class="label">{{ t('generatedAt') }}:</span>
+          <span class="value">{{ formatDateTime(previewData.metadata.createdAt) }}</span>
+        </div>
+        <div class="info-item">
+          <span class="label">{{ t('createdBy') }}:</span>
+          <span class="value">{{ previewData.metadata.createdBy }}</span>
+        </div>
+      </div>
+
+      <!-- Plans List -->
+      <div class="plans-list">
+        @if (previewData.plans.length === 0) {
+          <div class="empty-state">
+            <i class="fa fa-exclamation-circle"></i>
+            <p>{{ t('noPlansGenerated') }}</p>
+            <p class="subtitle">{{ t('noVvnsForSelectedDay') }}</p>
+          </div>
+        }
+
+        @for (plan of previewData.plans; track plan.vvnId; let i = $index) {
+          <div class="plan-card" [class.expanded]="isPlanExpanded(i)">
+            <div class="plan-header" (click)="togglePlanExpansion(i)">
+              <div class="plan-info">
+                <div class="vessel-name">
+                  <i class="fa fa-ship"></i>
+                  <strong>{{ plan.vesselName }}</strong>
+                  <span class="vvn-id">{{ plan.vvnId }}</span>
+                </div>
+                <div class="plan-details">
+                  @if (plan.dockName) {
+                    <span class="detail-item">
+                      <i class="fa fa-anchor"></i> {{ plan.dockName }}
+                    </span>
+                  }
+                  <span class="detail-item">
+                    <i class="fa fa-clock-o"></i> {{ formatDateTime(plan.plannedStart) }} - {{ formatTime(plan.plannedEnd) }}
+                  </span>
+                  <span class="detail-item">
+                    <i class="fa fa-tasks"></i> {{ plan.totalOperations }} {{ t('operations') }}
+                  </span>
+                  <span class="detail-item algorithm-badge">
+                    <i class="fa fa-cogs"></i> {{ plan.algorithmUsed }}
+                  </span>
+                </div>
+              </div>
+              <i class="fa" [ngClass]="isPlanExpanded(i) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </div>
+
+            <!-- Operations List -->
+            @if (isPlanExpanded(i)) {
+              <div class="operations-container">
+                <h4><i class="fa fa-list"></i> {{ t('operationsSequence') }}</h4>
+
+                @if (!plan.operations || plan.operations.length === 0) {
+                  <p class="text-muted">{{ t('noOperations') }}</p>
+                } @else {
+                  <div class="operations-timeline">
+                    @for (operation of plan.operations; track $index) {
+                      <div class="operation-item">
+                        <div class="operation-icon">
+                          <i class="fa fa-circle"></i>
+                        </div>
+                        <div class="operation-content">
+                          <div class="operation-header">
+                            <span class="task-type-badge" [ngClass]="getTaskTypeClass(operation.taskType)">
+                              {{ operation.taskType }}
+                            </span>
+                            <span class="operation-time">
+                              {{ formatTime(operation.plannedStart) }} - {{ formatTime(operation.plannedEnd) }}
+                              <span class="duration">({{ calculateDuration(operation.plannedStart, operation.plannedEnd) }} min)</span>
+                            </span>
+                          </div>
+
+                          @if (operation.assignedResources && operation.assignedResources.length > 0) {
+                            <div class="operation-resources">
+                              <i class="fa fa-wrench"></i>
+                              <span>{{ t('resources') }}: {{ operation.assignedResources.join(', ') }}</span>
+                            </div>
+                          }
+
+                          @if (operation.containerId) {
+                            <div class="operation-detail">
+                              <i class="fa fa-cube"></i>
+                              <span>{{ t('container') }}: {{ operation.containerId }}</span>
+                            </div>
+                          }
+
+                          @if (operation.quantity) {
+                            <div class="operation-detail">
+                              <i class="fa fa-calculator"></i>
+                              <span>{{ t('quantity') }}: {{ operation.quantity }}</span>
+                            </div>
+                          }
+
+                          @if (operation.notes) {
+                            <div class="operation-notes">
+                              <i class="fa fa-comment"></i>
+                              <span>{{ operation.notes }}</span>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (isGeneratingPreview) {
+    <div class="loading-overlay">
+      <div class="loading-content">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>{{ t('generatingPlans') }}</p>
+        <p class="subtitle">{{ t('pleaseWait') }}</p>
+      </div>
+    </div>
+  }
+</div>
+

@@ -1,0 +1,119 @@
+﻿@startuml
+
+title Physical View Level 3 - C4 Model
+
+skinparam linetype ortho
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "System" {
+  
+  node "Web Server" {
+  
+    node "Frontend / Angular" as UI {
+      
+      component "App" as frontend_app
+      
+      artifact "html" as view
+      artifact "appsettings.json" as frontend_config
+    }
+  }
+  
+  frontend_app --> view : provides SPA files
+  frontend_app --> frontend_config : loads configurations
+  
+  '=====================================================================================================================
+  
+  node "Web API 1 - Backend (.NET)" as Backend {
+  
+    node "VM Host" {
+    
+      node "Backend API" as container {
+        
+        component "Backend App\n       .NET" as backend1
+        
+        artifact "appsettings.json" as config
+        artifact ".logs" as logs
+      }
+    }
+  }
+  
+  backend1 -> config : reads parameters
+  backend1 --> logs : writes logs
+
+  '=====================================================================================================================
+
+  node "Database Server 1" as DB {
+    database "APB Database / PostgreSQL" as Database
+  }
+  
+  '=====================================================================================================================
+
+  node "Web API 2" as pl {
+    
+    component "Planning API/ Prolog" as Planning
+    
+    artifact "Input.json" as input_json
+    artifact "Output.json" as output_json
+  }
+  
+  Planning --> input_json : reads data
+  Planning --> output_json : writes data
+  
+  '===================================================================================================================== 
+  
+  node "Web API 3 - Operations API (Node.js)" as OEM {
+  
+    node "VM Host" as Host {
+  
+      node "Operations API" as frontand_app {
+        
+        component "Operations API\n        Node.js\nExecutable: server.js" as app
+        
+        artifact "config.json" as fonrtend_config
+        artifact ".env (secrets)" as frontend_env
+        artifact ".logs (volume)" as frontend_logs
+      }
+    }
+  }
+  
+  app --> fonrtend_config : reads configurations
+  app --> frontend_env : loads env variables
+  app --> frontend_logs : writes logs
+  
+  '=====================================================================================================================
+  
+  node "Database Server 2" {
+     database "OperationsDB / MondoDB" as db2
+  }
+}
+
+node "Auth0 IAM Provider" as IAM {
+  component "OAuth2/OIDC Endpoints" as IAMService
+}
+
+UI --> Backend : HTTPS / REST API
+
+UI --> Planning
+
+Planning --> Backend
+
+Backend --> Database
+
+UI --> OEM : HTTPS / REST API
+
+OEM --> Backend : HTTPS / REST API
+
+UI --> IAMService 
+
+IAMService --> UI 
+
+Backend -> IAMService
+
+OEM --> db2
+
+@enduml

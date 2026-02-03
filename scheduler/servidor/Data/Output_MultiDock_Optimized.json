@@ -1,0 +1,562 @@
+{
+	"aggregatedStats": {
+		"averageComputationTimeMs":0,
+		"methodsUsedPerDock": [
+			 {"dockId":"A1","method":"eat"},
+			 {"dockId":"B2","method":"spt"},
+			 {"dockId":"C3","method":"spt"},
+			 {"dockId":"D4","method":"eat"},
+			 {"dockId":"E5","method":"eat"},
+			 {"dockId":"F6","method":"eat"}
+		],
+		"optimalCranesPerDock": [],
+		"totalDelay":0,
+		"totalVessels":47
+	},
+	"dockResults": [
+		 {
+			"dockId":"A1",
+			"dockSize":100,
+			"maxCranes":6,
+			"methodUsed":"auto",
+			"schedule": {
+				"algorithmRequested":"auto",
+				"algorithmUsed":"eat",
+				"maxCranesTried":5,
+				"mode":"multi_crane",
+				"scenarios": [
+					 {
+						"cranes":1,
+						"sequence": [
+							 {"end":55,"id":"zeus","start":1},
+							 {"end":108,"id":"olympus","start":56},
+							 {"end":144,"id":"medusa","start":109},
+							 {"end":182,"id":"hephaestus","start":145},
+							 {"end":215,"id":"atlantis","start":183},
+							 {"end":256,"id":"bellerophon","start":216},
+							 {"end":290,"id":"apollo","start":257}
+						],
+						"totalDelay":652
+					},
+					 {
+						"cranes":2,
+						"sequence": [
+							 {"end":28,"id":"zeus","start":1},
+							 {"end":55,"id":"olympus","start":29},
+							 {"end":73,"id":"medusa","start":56},
+							 {"end":92,"id":"hephaestus","start":74},
+							 {"end":109,"id":"atlantis","start":93},
+							 {"end":130,"id":"bellerophon","start":110},
+							 {"end":147,"id":"apollo","start":131}
+						],
+						"totalDelay":131
+					},
+					 {
+						"cranes":3,
+						"sequence": [
+							 {"end":19,"id":"zeus","start":1},
+							 {"end":37,"id":"olympus","start":20},
+							 {"end":49,"id":"medusa","start":38},
+							 {"end":62,"id":"hephaestus","start":50},
+							 {"end":73,"id":"atlantis","start":63},
+							 {"end":87,"id":"bellerophon","start":74},
+							 {"end":99,"id":"apollo","start":88}
+						],
+						"totalDelay":15
+					},
+					 {
+						"cranes":4,
+						"sequence": [
+							 {"end":14,"id":"zeus","start":1},
+							 {"end":28,"id":"olympus","start":15},
+							 {"end":37,"id":"medusa","start":29},
+							 {"end":47,"id":"hephaestus","start":38},
+							 {"end":56,"id":"atlantis","start":48},
+							 {"end":67,"id":"bellerophon","start":57},
+							 {"end":76,"id":"apollo","start":68}
+						],
+						"totalDelay":0
+					}
+				],
+				"selection": {
+					"algorithmFamily":"bruteforce",
+					"candidates": [
+						 {"delay":652,"method":"eat","time":0.07295608520507812},
+						 {"delay":669,"method":"spt","time":0.0629425048828125}
+					],
+					"ruleApplied":"RULE_BRUTEFORCE_MULTI_UNSUPPORTED_FALLBACK",
+					"timeLimitSeconds":2.0,
+					"vesselCount":7
+				}
+			},
+			"vesselCount":7
+		},
+		 {
+			"dockId":"B2",
+			"dockSize":100,
+			"maxCranes":8,
+			"methodUsed":"auto",
+			"schedule": {
+				"algorithmRequested":"auto",
+				"algorithmUsed":"spt",
+				"maxCranesTried":5,
+				"mode":"multi_crane",
+				"scenarios": [
+					 {
+						"cranes":1,
+						"sequence": [
+							 {"end":80,"id":"demeter","start":70},
+							 {"end":95,"id":"hera","start":81},
+							 {"end":117,"id":"triton","start":96},
+							 {"end":139,"id":"siren","start":118},
+							 {"end":169,"id":"cyclops","start":140},
+							 {"end":201,"id":"heracles","start":170},
+							 {"end":235,"id":"cadmus","start":202},
+							 {"end":300,"id":"titan","start":236}
+						],
+						"totalDelay":739
+					},
+					 {
+						"cranes":2,
+						"sequence": [
+							 {"end":75,"id":"demeter","start":70},
+							 {"end":83,"id":"hera","start":76},
+							 {"end":94,"id":"triton","start":84},
+							 {"end":105,"id":"siren","start":95},
+							 {"end":120,"id":"cyclops","start":106},
+							 {"end":136,"id":"heracles","start":121},
+							 {"end":153,"id":"cadmus","start":137},
+							 {"end":186,"id":"titan","start":154}
+						],
+						"totalDelay":355
+					},
+					 {
+						"cranes":3,
+						"sequence": [
+							 {"end":73,"id":"demeter","start":70},
+							 {"end":78,"id":"hera","start":74},
+							 {"end":86,"id":"triton","start":79},
+							 {"end":94,"id":"siren","start":87},
+							 {"end":104,"id":"cyclops","start":95},
+							 {"end":115,"id":"heracles","start":105},
+							 {"end":127,"id":"cadmus","start":116},
+							 {"end":149,"id":"titan","start":128}
+						],
+						"totalDelay":229
+					},
+					 {
+						"cranes":4,
+						"sequence": [
+							 {"end":72,"id":"demeter","start":70},
+							 {"end":76,"id":"hera","start":73},
+							 {"end":82,"id":"triton","start":77},
+							 {"end":88,"id":"siren","start":83},
+							 {"end":96,"id":"cyclops","start":89},
+							 {"end":104,"id":"heracles","start":97},
+							 {"end":113,"id":"cadmus","start":105},
+							 {"end":130,"id":"titan","start":114}
+						],
+						"totalDelay":164
+					},
+					 {
+						"cranes":5,
+						"sequence": [
+							 {"end":72,"id":"demeter","start":70},
+							 {"end":75,"id":"hera","start":73},
+							 {"end":80,"id":"triton","start":76},
+							 {"end":85,"id":"siren","start":81},
+							 {"end":91,"id":"cyclops","start":86},
+							 {"end":98,"id":"heracles","start":92},
+							 {"end":105,"id":"cadmus","start":99},
+							 {"end":118,"id":"titan","start":106}
+						],
+						"totalDelay":127
+					}
+				],
+				"selection": {
+					"algorithmFamily":"bruteforce",
+					"candidates": [
+						 {"delay":767,"method":"eat","time":0.14495849609375},
+						 {"delay":739,"method":"spt","time":0.02288818359375}
+					],
+					"ruleApplied":"RULE_BRUTEFORCE_MULTI_UNSUPPORTED_FALLBACK",
+					"timeLimitSeconds":2.0,
+					"vesselCount":8
+				}
+			},
+			"vesselCount":8
+		},
+		 {
+			"dockId":"C3",
+			"dockSize":100,
+			"maxCranes":7,
+			"methodUsed":"auto",
+			"schedule": {
+				"algorithmRequested":"auto",
+				"algorithmUsed":"spt",
+				"maxCranesTried":5,
+				"mode":"multi_crane",
+				"scenarios": [
+					 {
+						"cranes":1,
+						"sequence": [
+							 {"end":66,"id":"neptune","start":40},
+							 {"end":94,"id":"artemis","start":67},
+							 {"end":137,"id":"chimera","start":95},
+							 {"end":182,"id":"poseidon","start":138},
+							 {"end":227,"id":"cerberus","start":183},
+							 {"end":287,"id":"ares","start":228},
+							 {"end":348,"id":"jason","start":288}
+						],
+						"totalDelay":681
+					},
+					 {
+						"cranes":2,
+						"sequence": [
+							 {"end":53,"id":"neptune","start":40},
+							 {"end":67,"id":"artemis","start":54},
+							 {"end":89,"id":"chimera","start":68},
+							 {"end":112,"id":"poseidon","start":90},
+							 {"end":135,"id":"cerberus","start":113},
+							 {"end":165,"id":"ares","start":136},
+							 {"end":196,"id":"jason","start":166}
+						],
+						"totalDelay":183
+					},
+					 {
+						"cranes":3,
+						"sequence": [
+							 {"end":48,"id":"neptune","start":40},
+							 {"end":58,"id":"artemis","start":49},
+							 {"end":73,"id":"chimera","start":59},
+							 {"end":88,"id":"poseidon","start":74},
+							 {"end":103,"id":"cerberus","start":89},
+							 {"end":123,"id":"ares","start":104},
+							 {"end":144,"id":"jason","start":124}
+						],
+						"totalDelay":54
+					},
+					 {
+						"cranes":4,
+						"sequence": [
+							 {"end":46,"id":"neptune","start":40},
+							 {"end":53,"id":"artemis","start":47},
+							 {"end":64,"id":"chimera","start":54},
+							 {"end":76,"id":"poseidon","start":65},
+							 {"end":88,"id":"cerberus","start":77},
+							 {"end":103,"id":"ares","start":89},
+							 {"end":119,"id":"jason","start":104}
+						],
+						"totalDelay":12
+					},
+					 {
+						"cranes":5,
+						"sequence": [
+							 {"end":45,"id":"neptune","start":40},
+							 {"end":51,"id":"artemis","start":46},
+							 {"end":60,"id":"chimera","start":52},
+							 {"end":69,"id":"poseidon","start":61},
+							 {"end":78,"id":"cerberus","start":70},
+							 {"end":90,"id":"ares","start":79},
+							 {"end":103,"id":"jason","start":91}
+						],
+						"totalDelay":0
+					}
+				],
+				"selection": {
+					"algorithmFamily":"bruteforce",
+					"candidates": [
+						 {"delay":802,"method":"eat","time":0.011920928955078125},
+						 {"delay":681,"method":"spt","time":0.0171661376953125}
+					],
+					"ruleApplied":"RULE_BRUTEFORCE_MULTI_UNSUPPORTED_FALLBACK",
+					"timeLimitSeconds":2.0,
+					"vesselCount":7
+				}
+			},
+			"vesselCount":7
+		},
+		 {
+			"dockId":"D4",
+			"dockSize":100,
+			"maxCranes":10,
+			"methodUsed":"auto",
+			"schedule": {
+				"algorithmRequested":"auto",
+				"algorithmUsed":"eat",
+				"maxCranesTried":5,
+				"mode":"multi_crane",
+				"scenarios": [
+					 {
+						"cranes":1,
+						"sequence": [
+							 {"end":76,"id":"odysseus","start":2},
+							 {"end":100,"id":"minotaur","start":77},
+							 {"end":130,"id":"satyr","start":101},
+							 {"end":156,"id":"perseus","start":131},
+							 {"end":178,"id":"athena","start":157},
+							 {"end":199,"id":"orpheus","start":179},
+							 {"end":214,"id":"daedalus","start":200},
+							 {"end":223,"id":"icarus","start":215}
+						],
+						"totalDelay":749
+					},
+					 {
+						"cranes":2,
+						"sequence": [
+							 {"end":39,"id":"odysseus","start":2},
+							 {"end":54,"id":"minotaur","start":43},
+							 {"end":69,"id":"satyr","start":55},
+							 {"end":82,"id":"perseus","start":70},
+							 {"end":93,"id":"athena","start":83},
+							 {"end":104,"id":"orpheus","start":94},
+							 {"end":112,"id":"daedalus","start":105},
+							 {"end":117,"id":"icarus","start":113}
+						],
+						"totalDelay":204
+					},
+					 {
+						"cranes":3,
+						"sequence": [
+							 {"end":26,"id":"odysseus","start":2},
+							 {"end":50,"id":"minotaur","start":43},
+							 {"end":60,"id":"satyr","start":51},
+							 {"end":69,"id":"perseus","start":61},
+							 {"end":77,"id":"athena","start":70},
+							 {"end":84,"id":"orpheus","start":78},
+							 {"end":89,"id":"daedalus","start":85},
+							 {"end":92,"id":"icarus","start":90}
+						],
+						"totalDelay":107
+					},
+					 {
+						"cranes":4,
+						"sequence": [
+							 {"end":20,"id":"odysseus","start":2},
+							 {"end":48,"id":"minotaur","start":43},
+							 {"end":56,"id":"satyr","start":49},
+							 {"end":63,"id":"perseus","start":57},
+							 {"end":69,"id":"athena","start":64},
+							 {"end":75,"id":"orpheus","start":70},
+							 {"end":79,"id":"daedalus","start":76},
+							 {"end":82,"id":"icarus","start":80}
+						],
+						"totalDelay":68
+					},
+					 {
+						"cranes":5,
+						"sequence": [
+							 {"end":16,"id":"odysseus","start":2},
+							 {"end":47,"id":"minotaur","start":43},
+							 {"end":53,"id":"satyr","start":48},
+							 {"end":59,"id":"perseus","start":54},
+							 {"end":64,"id":"athena","start":60},
+							 {"end":69,"id":"orpheus","start":65},
+							 {"end":74,"id":"daedalus","start":72},
+							 {"end":81,"id":"icarus","start":80}
+						],
+						"totalDelay":54
+					}
+				],
+				"selection": {
+					"algorithmFamily":"bruteforce",
+					"candidates": [
+						 {"delay":749,"method":"eat","time":0.016927719116210938},
+						 {"delay":786,"method":"spt","time":0.016927719116210938}
+					],
+					"ruleApplied":"RULE_BRUTEFORCE_MULTI_UNSUPPORTED_FALLBACK",
+					"timeLimitSeconds":2.0,
+					"vesselCount":8
+				}
+			},
+			"vesselCount":8
+		},
+		 {
+			"dockId":"E5",
+			"dockSize":100,
+			"maxCranes":6,
+			"methodUsed":"auto",
+			"schedule": {
+				"algorithmRequested":"auto",
+				"algorithmUsed":"eat",
+				"maxCranesTried":5,
+				"mode":"multi_crane",
+				"scenarios": [
+					 {
+						"cranes":1,
+						"sequence": [
+							 {"end":57,"id":"pegasus","start":3},
+							 {"end":109,"id":"griffin","start":58},
+							 {"end":157,"id":"dionysus","start":110},
+							 {"end":195,"id":"marenostrum","start":158},
+							 {"end":245,"id":"theseus","start":196},
+							 {"end":287,"id":"hermes","start":246},
+							 {"end":323,"id":"centaur","start":288}
+						],
+						"totalDelay":739
+					},
+					 {
+						"cranes":2,
+						"sequence": [
+							 {"end":30,"id":"pegasus","start":3},
+							 {"end":56,"id":"griffin","start":31},
+							 {"end":80,"id":"dionysus","start":57},
+							 {"end":99,"id":"marenostrum","start":81},
+							 {"end":124,"id":"theseus","start":100},
+							 {"end":145,"id":"hermes","start":125},
+							 {"end":163,"id":"centaur","start":146}
+						],
+						"totalDelay":156
+					},
+					 {
+						"cranes":3,
+						"sequence": [
+							 {"end":21,"id":"pegasus","start":3},
+							 {"end":39,"id":"griffin","start":22},
+							 {"end":55,"id":"dionysus","start":40},
+							 {"end":68,"id":"marenostrum","start":56},
+							 {"end":85,"id":"theseus","start":69},
+							 {"end":99,"id":"hermes","start":86},
+							 {"end":111,"id":"centaur","start":100}
+						],
+						"totalDelay":31
+					},
+					 {
+						"cranes":4,
+						"sequence": [
+							 {"end":16,"id":"pegasus","start":3},
+							 {"end":29,"id":"griffin","start":17},
+							 {"end":41,"id":"dionysus","start":30},
+							 {"end":51,"id":"marenostrum","start":42},
+							 {"end":64,"id":"theseus","start":52},
+							 {"end":75,"id":"hermes","start":65},
+							 {"end":84,"id":"centaur","start":76}
+						],
+						"totalDelay":0
+					}
+				],
+				"selection": {
+					"algorithmFamily":"bruteforce",
+					"candidates": [
+						 {"delay":739,"method":"eat","time":0.011920928955078125},
+						 {"delay":761,"method":"spt","time":0.0171661376953125}
+					],
+					"ruleApplied":"RULE_BRUTEFORCE_MULTI_UNSUPPORTED_FALLBACK",
+					"timeLimitSeconds":2.0,
+					"vesselCount":7
+				}
+			},
+			"vesselCount":7
+		},
+		 {
+			"dockId":"F6",
+			"dockSize":100,
+			"maxCranes":7,
+			"methodUsed":"auto",
+			"schedule": {
+				"algorithmRequested":"auto",
+				"algorithmUsed":"eat",
+				"maxCranesTried":5,
+				"mode":"multi_crane",
+				"scenarios": [
+					 {
+						"cranes":1,
+						"sequence": [
+							 {"end":68,"id":"phoenix","start":6},
+							 {"end":96,"id":"minos","start":69},
+							 {"end":113,"id":"sphinx","start":97},
+							 {"end":132,"id":"achilles","start":114},
+							 {"end":150,"id":"aquarius","start":133},
+							 {"end":163,"id":"hydra","start":151},
+							 {"end":180,"id":"gorgon","start":164},
+							 {"end":191,"id":"harpy","start":181},
+							 {"end":198,"id":"nymph","start":192},
+							 {"end":203,"id":"dryad","start":199}
+						],
+						"totalDelay":907
+					},
+					 {
+						"cranes":2,
+						"sequence": [
+							 {"end":37,"id":"phoenix","start":6},
+							 {"end":65,"id":"minos","start":52},
+							 {"end":74,"id":"sphinx","start":66},
+							 {"end":84,"id":"achilles","start":75},
+							 {"end":93,"id":"aquarius","start":85},
+							 {"end":100,"id":"hydra","start":94},
+							 {"end":109,"id":"gorgon","start":101},
+							 {"end":115,"id":"harpy","start":110},
+							 {"end":119,"id":"nymph","start":116},
+							 {"end":122,"id":"dryad","start":120}
+						],
+						"totalDelay":364
+					},
+					 {
+						"cranes":3,
+						"sequence": [
+							 {"end":26,"id":"phoenix","start":6},
+							 {"end":61,"id":"minos","start":52},
+							 {"end":67,"id":"sphinx","start":62},
+							 {"end":74,"id":"achilles","start":68},
+							 {"end":80,"id":"aquarius","start":75},
+							 {"end":85,"id":"hydra","start":81},
+							 {"end":91,"id":"gorgon","start":86},
+							 {"end":95,"id":"harpy","start":92},
+							 {"end":98,"id":"nymph","start":96},
+							 {"end":100,"id":"dryad","start":99}
+						],
+						"totalDelay":238
+					},
+					 {
+						"cranes":4,
+						"sequence": [
+							 {"end":21,"id":"phoenix","start":6},
+							 {"end":58,"id":"minos","start":52},
+							 {"end":63,"id":"sphinx","start":59},
+							 {"end":68,"id":"achilles","start":64},
+							 {"end":73,"id":"aquarius","start":69},
+							 {"end":77,"id":"hydra","start":74},
+							 {"end":82,"id":"gorgon","start":78},
+							 {"end":85,"id":"harpy","start":83},
+							 {"end":87,"id":"nymph","start":86},
+							 {"end":91,"id":"dryad","start":90}
+						],
+						"totalDelay":174
+					},
+					 {
+						"cranes":5,
+						"sequence": [
+							 {"end":18,"id":"phoenix","start":6},
+							 {"end":57,"id":"minos","start":52},
+							 {"end":61,"id":"sphinx","start":58},
+							 {"end":65,"id":"achilles","start":62},
+							 {"end":69,"id":"aquarius","start":66},
+							 {"end":72,"id":"hydra","start":70},
+							 {"end":76,"id":"gorgon","start":73},
+							 {"end":79,"id":"harpy","start":77},
+							 {"end":87,"id":"nymph","start":86},
+							 {"end":90,"id":"dryad","start":90}
+						],
+						"totalDelay":148
+					}
+				],
+				"selection": {
+					"algorithmFamily":"heuristic",
+					"candidates": [
+						 {"delay":907,"method":"eat","time":0.025987625122070312},
+						 {"delay":983,"method":"spt","time":0.030994415283203125}
+					],
+					"ruleApplied":"RULE_DEFAULT_HEURISTIC",
+					"timeLimitSeconds":2.0,
+					"vesselCount":10
+				}
+			},
+			"vesselCount":10
+		}
+	],
+	"method":"auto",
+	"optimization": {"vesselsReallocated":31,"vesselsRejected":31},
+	"success":true,
+	"totalComputationTimeMs":2.794027328491211,
+	"totalDocks":6
+}

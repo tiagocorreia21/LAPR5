@@ -1,0 +1,78 @@
+﻿@startuml
+
+autonumber
+
+title US226 UC10 Sequence Diagram
+
+skinparam packageStyle rect
+
+participant SARController as controller
+participant SARService as service
+participant SARDTO as dto
+participant SARMapper as mapper
+participant SARRepository as repo
+participant SAR as sar
+database db
+    
+-> controller: POST /SARDTO {SARDTO data}
+
+activate controller
+
+controller -> service: register(SARDTO)
+
+deactivate controller
+
+activate service
+
+alt (validation)
+    service -> service: validate(sar)
+else (validation fails)
+    service -> service: validate(sar)
+    service -> controller: invalid attribute
+end
+
+service -> mapper: mapToSar(SARDTO)
+
+deactivate service
+
+activate mapper
+
+mapper --> sar**: <<create>>
+
+mapper --> service: returns sar
+
+activate service
+
+service -> repo: save(SAR)
+
+activate repo
+
+repo -> db: insert sar
+
+activate db
+
+repo <-- db: returns sar
+
+deactivate db
+
+repo --> service: returns sar
+
+deactivate repo
+
+service -> mapper: mapToDTO(SARDTO)
+
+mapper --> service: returns SARDTO
+
+deactivate mapper
+
+service --> controller: returns sarDTO
+
+deactivate service
+
+activate controller
+
+<-- controller: returns success message
+
+deactivate controller
+
+@enduml

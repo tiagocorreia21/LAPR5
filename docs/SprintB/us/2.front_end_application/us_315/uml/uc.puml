@@ -1,0 +1,23 @@
+﻿@startuml
+
+left to right direction
+
+actor SystemUser as su
+
+'3.1.5
+
+su --> (UC37: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Vessel Visit Notifications)
+
+su --> (UC38: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Storage Areas)
+
+su --> (UC39: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Physical Resources)
+
+su --> (UC40: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Docks)
+
+su --> (UC41: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Vessels)
+
+su --> (UC42: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Shipping Agent Representative)
+
+su --> (UC43: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Shipping Agent Organization)
+
+@enduml

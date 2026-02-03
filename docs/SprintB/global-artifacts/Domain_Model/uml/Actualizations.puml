@@ -1,0 +1,51 @@
+﻿package "Scheduling & Operations" <<aggregate>> {
+  enum TaskType {
+    UNLOAD_CONTAINER
+    LOAD_CONTAINER
+    MOVE_TO_YARD
+    STACK_IN_YARD
+    MOVE_TO_WAREHOUSE
+  }
+  enum TaskStatus {
+    PENDING
+    READY
+    RUNNING
+    COMPLETED
+    BLOCKED
+    CANCELLED
+  }
+  enum PlanStatus {
+    DRAFT
+    SCHEDULED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+  }
+
+  class OperationPlan <<Entity>> <<Root>> {
+    - planId: Identity
+    - createdBy: Identity  ' user id of Logistics Operator
+    - createdAt: DateTime
+    - status: PlanStatus
+  }
+
+  class OperationTask <<Entity>> {
+    - taskId: Identity
+    - type: TaskType
+    - status: TaskStatus
+    - sequenceOrder: Integer
+    - requiredResourceTypes: List<ResourceType>
+    - requiredQualifications: List<Qualification>
+    - estimatedMinutes: Integer
+  }
+
+  OperationPlan --> "0..*" OperationTask : contains
+  OperationPlan --> PlanStatus
+  'OperationPlan --> "1" VesselVisit : forVisit
+
+  OperationTask --> "1" TaskStatus
+  OperationTask --> "1" TaskType
+  'OperationTask --> "0..*" StaffMember : binds
+
+
+}

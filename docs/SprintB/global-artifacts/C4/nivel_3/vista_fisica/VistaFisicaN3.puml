@@ -1,0 +1,57 @@
+﻿@startuml
+
+title Vista Fisica Nivel 3
+
+top to bottom direction
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "Frontend" {
+  component "Frontend Component" as FrontendController
+  component "Frontend Service" as FrontendService
+  component "Frontend Model" as FrontendModel
+  component "3D Visualization" as Viz3D
+}
+
+node "Backend" {
+  component "Backend Controller" as BackendController
+  component "Backend Service" as BackendService
+  component "Backend Repository" as BackendRepository
+  component "Backend Domain " as BackendDomain
+}
+
+node "Planning" {
+  component "Controller" as PlanningController
+  component "Planning Service" as PlanningService
+  component "Planning Repository" as PlanningRepository
+  component "Algorithms" as PlanningAlgorithms
+}
+
+node "Database" {
+  database "DB" as DB
+}
+
+' Backend
+BackendController --> BackendService       : internal call
+BackendService --> BackendDomain           : internal call
+BackendService --> BackendRepository       : internal call
+BackendRepository --> DB                   : JDBC / SQL
+
+' Frontend
+FrontendController --> FrontendService     : internal call
+FrontendService --> FrontendModel          : internal call
+FrontendService ---> BackendController     : HTTPS / REST
+FrontendController --> Viz3D               : render / 3D view
+
+' Planning
+FrontendService ---> PlanningController    : HTTPS / REST
+PlanningController --> PlanningService     : internal call
+PlanningService --> PlanningAlgorithms     : internal call
+PlanningService --> PlanningRepository     : internal call
+PlanningRepository --> DB                  : JDBC / SQL
+
+@enduml

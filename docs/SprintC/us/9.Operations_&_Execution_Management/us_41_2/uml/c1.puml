@@ -1,0 +1,12 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator")
+System(portPlatform, "Port Operations Platform", "Supports planning and execution of vessel visits.")
+
+operator --> portPlatform : 1. Select target day & algorithm\nrequest Operation Plan generation
+portPlatform --> operator : 2. Display generated Operation Plans 
+operator -> portPlatform : 3. Confirm Operation Plans to be stored
+portPlatform --> operator : 4. Confirm persistence and show stored Operation Plans
+
+@enduml

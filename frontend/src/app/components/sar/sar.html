@@ -1,0 +1,313 @@
+<div class="page">
+
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Language toggle -->
+    <div class="language-toggle">
+      <a href="#">PT</a> | <a href="#">EN</a>
+    </div>
+
+    <!-- Content area -->
+    <section class="content-area">
+
+      <!-- Initial view - no option selected -->
+      @if (currentView === 'none') {
+        <div class="view-container">
+          <div class="welcome-message">
+            <p>Select option:</p>
+            <div class="option-buttons">
+              <button class="option-btn" (click)="showList()">
+                <span class="icon">📋</span>
+                <span class="text">List Shipping Agent Representatives</span>
+              </button>
+              <button class="option-btn" (click)="showRegister()">
+                <span class="icon">➕</span>
+                <span class="text">Register New Shipping Agent Representative</span>
+              </button>
+              <button class="option-btn" (click)="showUpdate()">
+                <span class="icon">✏️</span>
+                <span class="text">Update Representative</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- List view -->
+      @if (currentView === 'list') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Shipping Agent Representative List</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          @if (loading) {
+            <p class="loading-message">Loading representatives...</p>
+          } @else if (shippingAgentRepresentatives.length > 0) {
+            <div class="sar-grid">
+              @for (sar of shippingAgentRepresentatives; track sar.email || $index) {
+                <div class="sar-card">
+                  <div class="sar-card-header">
+                    <h3>{{ sar.name }}</h3>
+                  </div>
+                  <div class="sar-card-body">
+                    <div class="sar-field">
+                      <label>Email:</label>
+                      <span>{{ sar.email }}</span>
+                    </div>
+                    <div class="sar-field">
+                      <label>Phone Number:</label>
+                      <span>{{ sar.phoneNumber }}</span>
+                    </div>
+                    <div class="sar-field">
+                      <label>Citizen ID:</label>
+                      <span>{{ sar.citizenId }}</span>
+                    </div>
+                    <div class="sar-field">
+                      <label>SAO ID:</label>
+                      <span>{{ sar.shippingAgentOrganizationId }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">No shipping agent representative was found.</p>
+          }
+        </div>
+      }
+
+      <!-- Register view -->
+      @if (currentView === 'register') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Register new Shipping Agent Representative</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          <form class="register-form" (ngSubmit)="onSubmit()" #sarForm="ngForm">
+
+            <div class="form-group">
+              <label for="name">Name*</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                [(ngModel)]="newSar.name"
+                required
+                placeholder="Type the name for the new Shipping Agent Representative:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email*</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                [(ngModel)]="newSar.email"
+                required
+                placeholder="Type the email address:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="phoneNumber">Phone Number*</label>
+              <input
+                type="text"
+                id="phoneNumber"
+                name="phoneNumber"
+                [(ngModel)]="newSar.phoneNumber"
+                required
+                placeholder="Type the phone number:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="citizenId">Citizen ID*</label>
+              <input
+                type="text"
+                id="citizenId"
+                name="citizenId"
+                [(ngModel)]="newSar.citizenId"
+                required
+                placeholder="Type the citizen ID:"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="shippingAgentOrganizationId">SAO ID*</label>
+              <input
+                type="number"
+                id="shippingAgentOrganizationId"
+                name="shippingAgentOrganizationId"
+                [(ngModel)]="newSar.shippingAgentOrganizationId"
+                required
+                min="1"
+                placeholder="Type the Shipping Agent Organization ID:"
+              />
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-submit" [disabled]="!sarForm.form.valid || submitting">
+                {{ submitting ? 'Registering...' : 'Register' }}
+              </button>
+              <button type="button" class="btn-cancel" (click)="resetForm(sarForm)">
+                Clear
+              </button>
+            </div>
+
+            @if (successMessage) {
+              <div class="alert alert-success">{{ successMessage }}</div>
+            }
+            @if (errorMessage) {
+              <div class="alert alert-error">{{ errorMessage }}</div>
+            }
+          </form>
+        </div>
+      }
+
+      <!-- Update view -->
+      @if (currentView === 'update') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Update Representative</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          <!-- Step 1: Enter EMAIL -->
+          @if (updateStep === 1) {
+            <div class="info-box">
+              <span class="info-icon">ℹ️</span>
+              <p>
+                <strong>Step 1:</strong> Enter the email of the representative you want to update.
+                You can find the email in the representatives list.
+              </p>
+            </div>
+
+            <form class="register-form" (ngSubmit)="loadSarForUpdate()" #emailForm="ngForm">
+              <div class="form-group">
+                <label for="searchEmail">Representative Email*</label>
+                <input
+                  type="email"
+                  id="searchEmail"
+                  name="searchEmail"
+                  [(ngModel)]="updateSarEmail"
+                  required
+                  email
+                  placeholder="Type the email of the representative:"
+                />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-submit" [disabled]="!emailForm.form.valid || loading">
+                  {{ loading ? 'Loading...' : 'Load Representative' }}
+                </button>
+              </div>
+
+              @if (errorMessage) {
+                <div class="alert alert-error">{{ errorMessage }}</div>
+              }
+            </form>
+          }
+
+          <!-- Step 2: Edit form -->
+          @if (updateStep === 2) {
+            <div class="info-box">
+              <span class="info-icon">✏️</span>
+              <p>
+                <strong>Step 2:</strong> Edit the fields you want to update and click "Update Representative".
+              </p>
+            </div>
+
+            <form class="register-form" (ngSubmit)="submitUpdate()" #updateForm="ngForm">
+
+              <div class="form-group">
+                <label for="updateName">Name*</label>
+                <input
+                  type="text"
+                  id="updateName"
+                  name="updateName"
+                  [(ngModel)]="updateSar.name"
+                  required
+                  placeholder="Type the name:"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="updateEmail">Email*</label>
+                <input
+                  type="email"
+                  id="updateEmail"
+                  name="updateEmail"
+                  [(ngModel)]="updateSar.email"
+                  required
+                  placeholder="Type the email address:"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="updatePhoneNumber">Phone Number*</label>
+                <input
+                  type="text"
+                  id="updatePhoneNumber"
+                  name="updatePhoneNumber"
+                  [(ngModel)]="updateSar.phoneNumber"
+                  required
+                  placeholder="Type the phone number:"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="updateCitizenId">Citizen ID*</label>
+                <input
+                  type="text"
+                  id="updateCitizenId"
+                  name="updateCitizenId"
+                  [(ngModel)]="updateSar.citizenId"
+                  required
+                  placeholder="Type the citizen ID:"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="updateSaoId">SAO ID*</label>
+                <input
+                  type="number"
+                  id="updateSaoId"
+                  name="updateSaoId"
+                  [(ngModel)]="updateSar.shippingAgentOrganizationId"
+                  required
+                  min="1"
+                  placeholder="Type the Shipping Agent Organization ID:"
+                />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-submit" [disabled]="!updateForm.form.valid || submitting">
+                  {{ submitting ? 'Updating...' : 'Update Representative' }}
+                </button>
+                <button type="button" class="btn-cancel" (click)="cancelUpdate()">
+                  Cancel
+                </button>
+              </div>
+
+              @if (successMessage) {
+                <div class="alert alert-success">{{ successMessage }}</div>
+              }
+              @if (errorMessage) {
+                <div class="alert alert-error">{{ errorMessage }}</div>
+              }
+            </form>
+          }
+        </div>
+      }
+    </section>
+  </main>
+</div>

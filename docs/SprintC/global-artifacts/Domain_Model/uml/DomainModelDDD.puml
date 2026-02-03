@@ -1,0 +1,490 @@
+@startuml
+
+title DOMAIN MODEL DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+'======================================================================================================================
+
+package "Shipping Agent " <<aggregate>> {
+  
+    class ShippingAgentRepresentative <<Aggregate>> <<Root>>  {
+      - repId: Identity
+      - name: String
+      - email: String
+      - phone: String
+    }
+  class ShippingAgentOrganization <<Entity>> {
+    - orgId: Identity
+    - legalName: String
+    - address: String
+    - taxNumber: String
+    - authorized: Boolean
+  }
+
+    class citizenId <<value object>>
+    class nationality <<value object>>
+    class ShortName <<Shared Reference>>
+    class TaxNumber <<Shared Reference>>
+    class Email <<Shared Reference>>
+    class PhoneNumber <<Shared Reference>>
+
+    ShippingAgentRepresentative "1" --* "1" ShortName
+    ShippingAgentRepresentative "1" --* "1" TaxNumber
+    ShippingAgentRepresentative "1" --* "1" Email
+    ShippingAgentRepresentative "1" --* "1" PhoneNumber
+    ShippingAgentRepresentative --> "0..*" ShippingAgentOrganization : employs
+    ShippingAgentRepresentative "1" --* "1" citizenId
+    ShippingAgentRepresentative "1" --* "1" nationality
+  
+}
+
+'======================================================================================================================
+
+package "Vessel " <<aggregate>> {
+  class Vessel <<Aggregate>> <<Root>> {
+    - IMO: String
+  }
+  class name <<Shared Reference>>
+
+  Vessel "1" --> "1" name : has
+}
+
+'======================================================================================================================
+
+package "VesselType " <<aggregate>> {
+
+  entity VesselType <<Aggregate>><<Root>>
+
+  class Name <<Shared Reference>>
+  class Description <<Shared Reference>>
+  class Capacity <<value object>>
+  class MaxNumberOfRows <<value object>>
+  class MaxNumberOfBays <<value object>>
+  class MaxNumberOfTiers <<value object>>
+
+  enum Category <<value object>> {
+    FeederVessels
+    PanamaxVessels
+    PostPanamaxVessels
+    UltraLargeContainerVessels
+  }
+
+
+  VesselType "1" --* "1" Name
+  VesselType "1" --* "1" Description
+  VesselType "1" --* "1" Capacity
+  Capacity -->  Category: have
+  VesselType "1" --* "1" MaxNumberOfRows
+  VesselType "1" --* "1" MaxNumberOfBays
+  VesselType "1" --* "1" MaxNumberOfTiers
+}
+
+'======================================================================================================================
+
+package "Vessel Visit Notification " <<aggregate>> {
+  enum VisitStatus <<value object>> {
+    PENDING
+    APPROVED
+    REJECTED
+    SCHEDULED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+  }
+
+  class VesselVisitNotification <<Aggregate>> <<Root>> {
+    - visitId: Identity
+    - status: VisitStatus
+  }
+  class ETA <<value object>> {
+    - EntryDate: TimeDate
+  }
+  class ETD <<value object>> {
+    -ExitDate: TimeDate
+    }
+
+  class CargoType <<value object>> {
+    }
+
+  class Volume <<value object>> {
+      }
+
+  class RejectionReason <<value object>> {
+        -string: reason
+        }
+
+  class CrewInfo <<value object>> {
+    - captainName: String
+    - crewCount: Integer
+    - safetyOfficers: List<String>
+  }
+
+  VesselVisitNotification --> "0...1" CrewInfo : contains
+  VesselVisitNotification --> "0...1" CargoType : contains
+  VesselVisitNotification --> "0...1" ETD : contains
+  VesselVisitNotification --> "0...1" ETA : contains
+  VesselVisitNotification --> "0...1" Volume : contains
+  VesselVisitNotification --> "0...1" RejectionReason : contains
+  VesselVisitNotification --> "1" VisitStatus : has
+
+}
+
+'======================================================================================================================
+package "Cargo Manifest " <<aggregate>> {
+
+  enum ManifestType <<value object>> {
+    UNLOADING
+    LOADING
+  }
+
+  class CargoManifest <<Aggregate>> <<Root>> {
+    - manifestId: Identity
+    - type: ManifestType
+    - declaredTEU: Integer
+  }
+
+  class ManifestEntry <<entity>> {
+    - containerId: String
+'    - bay: Integer
+'    - row: Integer
+'    - tier: Integer
+    - cargoType: CargoType
+    - destination: String
+  }
+
+  VesselVisitNotification --> "0..*" CargoManifest : includes
+  CargoManifest --> "0..*" ManifestEntry : lists
+  CargoManifest --> "1..2"ManifestType
+}
+
+'======================================================================================================================
+package "Container " <<aggregate>> {
+  enum ContainerStatus <<value object>> {
+    STORED
+    IN_TRANSIT
+    LOADED
+    UNLOADED
+    INSPECTION
+  }
+  enum CargoType <<value object>> {
+    REEFER
+    GENERAL
+    ELECTRONIC
+    HAZMAT
+    OVERSIZED_INDUSTRIAL_EQUIPMENT
+  }
+
+  class Container <<Aggregate>> <<Root>> {
+  }
+
+  class Location <<value object>> {
+    - bay: Integer
+    - row: Integer
+    - tier: Integer
+    - storageId: String
+  }
+
+  class ISO <<value object>> {
+    - containerId: String   ' ISO 6346 identifier
+    }
+
+  Container --> "1" Location : locatedAt
+  Container --> "1" ISO : identifier
+  Container --> "1" CargoType : has
+  Container --> "1" ContainerStatus : has
+}
+'======================================================================================================================
+
+package "Resources " <<aggregate>> {
+  enum ResourceType <<value object>> {
+    STS_CRANE
+    YARD_CRANE
+    TRUCK
+    TRACTOR
+  }
+  enum ResourceStatus <<value object>> {
+    AVAILABLE
+    UNAVAILABLE
+    MAINTENANCE
+    OUT_OF_SERVICE
+  }
+
+
+  class Resource <<Aggregate>> <<Root>> {
+    - resourceId: Identity
+    - description: String
+  }
+
+    class OperationalWeeklyWindow <<Shared Reference>>{}
+    class TimeRange <<Shared Reference>>{}
+
+    class OperationalCapacity <<value object>> {
+    operationalCapacity: String  ' numeric or descriptive (e.g. containers/hour)
+    }
+
+  Resource --> "0..*" OperationalWeeklyWindow : has
+  Resource --> "1" OperationalCapacity : has
+  Resource --> "1" ResourceStatus : has
+  Resource --> "1" ResourceType : has
+
+  OperationalWeeklyWindow --> "0..*" TimeRange : has
+
+}
+'======================================================================================================================
+
+package "OperatingStaffs " <<aggregate>> {
+  enum StaffStatus <<value object>> {
+    AVAILABLE
+    UNAVAILABLE
+    ASSIGNED
+    TRAINING
+  }
+
+
+class OperationalWeeklyWindow <<Shared Reference>>{}
+class TimeRange <<Shared Reference>>{}
+
+  class OperatingStaff <<Aggregate>> <<Root>> {
+    - mecanographicNumber: String
+    - status: StaffStatus
+    - operationalWindow: OperationalWeeklyWindow
+    - qualifications: List<Qualification>
+  }
+    class shortName <<Shared Reference>>
+    class TaxNumber <<Shared Reference>>
+    class Email <<Shared Reference>>
+    class PhoneNumber <<Shared Reference>>
+    
+
+  OperatingStaff --> "0..*" OperationalWeeklyWindow : has
+  OperationalWeeklyWindow --> "0..*" TimeRange : has
+
+
+  OperatingStaff "1" --* "1" StaffStatus
+  OperatingStaff "1" --* "1" shortName
+  OperatingStaff "1" --* "1" TaxNumber
+  OperatingStaff "1" --* "1" Email
+  OperatingStaff "1" --* "1" PhoneNumber
+  
+}
+'======================================================================================================================
+package "Storage " <<aggregate>> {
+
+
+    class name <<Shared Reference>>
+    class location <<Shared Reference>>
+
+
+  class StorageArea <<Aggregate>> <<Root>> {
+    - storageId: Identity
+    - type: StorageType
+    - location: String
+    - maxCapacity: Integer
+    - currentOccupancy: Integer
+  }
+
+  class Yard <<Entity>> {
+    - yardId: Identity
+  }
+
+  class Warehouse <<Entity>> {
+    - warehouseId: Identity
+  }
+
+
+
+  StorageArea <|-- Yard
+  Yard "1" --* "1" name
+  Yard "1" --* "1" location
+
+  StorageArea <|-- Warehouse
+  Warehouse "1" --* "1" name
+  Warehouse "1" --* "1" location
+
+
+}
+'======================================================================================================================
+package "Dock " <<aggregate>> {
+  class Dock <<Aggregate>> <<Root>> {
+    - dockId: Identity
+  }
+      class name <<Shared Reference>>
+      class dockside <<value object>>
+      class maxTEU <<value object>>
+      class STSCrane <<value object>>
+      class maxDraft <<value object>>
+      
+      class Location <<value object>> {
+    - bayNumber: Integer
+ 
+  }
+'      class DockType <<Entity>> {
+'        - typeId: Identity
+'      }
+
+      enum DockStatus <<value object>> {
+        AVAILABLE
+        MAINTENANCE
+        OCCUPIED
+      }
+        Dock "1" --* "1" name
+        Dock "1" --* "1" dockside
+        Dock "1" --* "1" Location
+        Dock "1" --* "1" maxTEU
+        Dock "1" --* "1" maxDraft
+        Dock "1" --* "1" STSCrane
+        Dock "1" --* "1" DockStatus
+        
+'         Dock "0..*" --* "1" DockType : has
+'        DockType "1" --* "1" maxTEU
+'        DockType "1" --* "1" maxDraft
+'        DockType "1" --* "1" STSCrane
+}
+'======================================================================================================================
+package "Qualifications " <<aggregate>> {
+
+  class Qualification <<Aggregate>> <<Root>> {
+  
+  }
+  class description <<Shared Reference>>
+  class code <<value object>>
+  class designation <<value object>>
+
+        Qualification "1" --* "1" description
+        Qualification "1" --* "1" code  
+        Qualification "1" --* "1" designation
+
+}
+'======================================================================================================================
+package "Users & Auth " <<aggregate>> {
+  enum UserRole <<value object>> {
+    PORT_AUTHORITY_OFFICER
+    LOGISTICS_OPERATOR
+    SHIPPING_AGENT_REP
+    ADMINISTRATOR
+  }
+
+  class PortUser <<Aggregate>> <<Root>> {
+    - userId: Identity
+    - displayName: String
+    - email: String
+    - password: String
+  }
+  PortUser --> "0..*" UserRole : has
+
+}
+'======================================================================================================================
+package "Shared " <<aggregate>> {
+    class Shared <<Aggregate>> <<Root>> {
+    }
+    
+    class Name <<value object>> {
+      - name: String
+    }
+    
+    class ShortName <<value object>> {
+      - shortName: String
+    }
+    
+    class TaxNumber <<value object>> {
+      - taxNumber: String
+    }
+    
+    class email <<value object>> {
+      - email: String
+    }
+    
+    class PhoneNumber <<value object>> {
+      - phoneNumber: String
+    }
+    
+    class Location <<value object>> {
+      - location: String
+    }
+    
+    class Description <<value object>> {
+      - description: String
+    }
+  class OperationalWeeklyWindow <<value object>> {
+    - monday: TimeRange
+    - tuesday: TimeRange
+    - wednesday: TimeRange
+    - thursday: TimeRange
+    - friday: TimeRange
+    - saturday: TimeRange
+    - sunday: TimeRange
+  }
+
+
+  class TimeRange <<value>> {
+    - start: Time
+    - end: Time
+  }
+
+    Shared --* Name
+    Shared --* ShortName
+    Shared --* TaxNumber
+    Shared --* email
+    Shared --* PhoneNumber
+    Shared --* Location
+    Shared --* Description
+    Shared --* OperationalWeeklyWindow : has
+    OperationalWeeklyWindow --* TimeRange : has
+    
+}
+'======================================================================================================================
+' -----------------------------
+' Relações globais (multiplicidades e regras de negócio simplificadas)
+' -----------------------------
+
+' A VesselVisit é submetida por um representante de shipping agent
+
+Resource --> "0..*" Qualification : requires
+OperatingStaff --> "0..*" Qualification : has
+
+OperatingStaff ---> Shared: use
+VesselType ---> Shared: use
+Vessel ---> Shared: use
+ShippingAgentRepresentative ---> Shared: use
+StorageArea ---> Shared: use
+Dock ---> Shared: use
+
+
+Dock --> "0..*" Resource : utilizes
+Dock --> "0..*" OperatingStaff : utilizes
+Dock --> "1..*" VesselType : services
+
+'Plano aloca recuros  fisicos e humanos
+'OperationPlan --> "0..*" Resources : allocates'
+'OperationPlan --> "0..*" OperatingStaff : allocates'
+'
+' Um VesselVisit quando aprovado é atribuído a um Dock
+VesselVisitNotification --> "0..1" StorageArea : assignedTo
+
+' Um Vessel pode ser representado por exactamente 1 ShippingAgentOrganization ao mesmo tempo
+Vessel "1" --> "0..1" ShippingAgentRepresentative : representedBy
+ShippingAgentRepresentative "1" --> "1" VesselVisitNotification : submits
+
+' Ligacao entre Vessel e VesselType
+Vessel "1" --> "1" VesselType : categorizedAs
+
+' Containers referenciados em manifests apontam para entidades Container
+ManifestEntry --> "1" Container : references
+
+' OperationPlan é produzido por um Logistics Operator (PortUser.role)
+'OperationPlan --> "0..1" PortUser : createdBy'
+
+StorageArea --> "0..*" Dock : utilizes by
+PortUser --> "0..*" OperatingStaff : Logistic Operator
+PortUser --> "0..*" ShippingAgentRepresentative : Shipping Agent Rep
+PortUser --> "0..*" Resource : Logistic Operator
+PortUser --> "0..*" VesselType : Administrator
+PortUser --> "0..*" StorageArea : Port Authority Officer
+@enduml

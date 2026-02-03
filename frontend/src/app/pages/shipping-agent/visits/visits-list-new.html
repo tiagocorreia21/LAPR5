@@ -1,0 +1,449 @@
+﻿<!-- Vessel Visits Management Page - Following Port Authority Design Pattern -->
+<div class="visits-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <h1 class="page-title">
+        <i class="fa fa-ship"></i>
+        Vessel Visit Notifications
+      </h1>
+      <button class="btn-primary" (click)="createNewVisit()">
+        <i class="fa fa-plus"></i>
+        Nova Visita
+      </button>
+    </div>
+  </header>
+
+  <!-- KPI Cards Row -->
+  <div class="kpi-cards">
+    <div class="kpi-card total">
+      <div class="kpi-icon">
+        <i class="fa fa-ship"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ filteredVisits.length }}</span>
+        <span class="kpi-label">Total Visits</span>
+      </div>
+    </div>
+
+    <div class="kpi-card in-progress">
+      <div class="kpi-icon">
+        <i class="fa fa-hourglass-half"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ statusCounters.inProgress }}</span>
+        <span class="kpi-label">In Progress</span>
+      </div>
+    </div>
+
+    <div class="kpi-card pending">
+      <div class="kpi-icon">
+        <i class="fa fa-clock-o"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ statusCounters.pending }}</span>
+        <span class="kpi-label">Pending Approval</span>
+      </div>
+    </div>
+
+    <div class="kpi-card approved">
+      <div class="kpi-icon">
+        <i class="fa fa-check-circle"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ statusCounters.approved }}</span>
+        <span class="kpi-label">Approved</span>
+      </div>
+    </div>
+
+    <div class="kpi-card rejected">
+      <div class="kpi-icon">
+        <i class="fa fa-times-circle"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ statusCounters.rejected }}</span>
+        <span class="kpi-label">Rejected</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Section -->
+  <div class="filter-section card">
+    <div class="filter-row">
+      <!-- Search -->
+      <div class="filter-group search-group">
+        <label class="filter-label">
+          <i class="fa fa-search"></i>
+          Search
+        </label>
+        <input
+          type="text"
+          class="form-input"
+          placeholder="Pesquisar (#Visita, Navio, IMO)"
+          [(ngModel)]="filters.search"
+          (ngModelChange)="applyFilters()"
+        />
+      </div>
+
+      <!-- Status Filter -->
+      <div class="filter-group">
+        <label class="filter-label">Estado</label>
+        <div class="status-chips">
+          <button
+            class="chip"
+            [class.active]="filters.statuses.includes(VisitStatus.IN_PROGRESS)"
+            (click)="toggleStatusFilter(VisitStatus.IN_PROGRESS)">
+            In Progress
+          </button>
+          <button
+            class="chip"
+            [class.active]="filters.statuses.includes(VisitStatus.PENDING)"
+            (click)="toggleStatusFilter(VisitStatus.PENDING)">
+            Pending
+          </button>
+          <button
+            class="chip"
+            [class.active]="filters.statuses.includes(VisitStatus.APPROVED)"
+            (click)="toggleStatusFilter(VisitStatus.APPROVED)">
+            Approved
+          </button>
+          <button
+            class="chip"
+            [class.active]="filters.statuses.includes(VisitStatus.REJECTED)"
+            (click)="toggleStatusFilter(VisitStatus.REJECTED)">
+            Rejected
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <!-- Date Range -->
+      <div class="filter-group">
+        <label class="filter-label">Data: de</label>
+        <input
+          type="date"
+          class="form-input date-input"
+          [(ngModel)]="filters.dateFrom"
+          (ngModelChange)="applyFilters()"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">até</label>
+        <input
+          type="date"
+          class="form-input date-input"
+          [(ngModel)]="filters.dateTo"
+          (ngModelChange)="applyFilters()"
+        />
+      </div>
+
+      <!-- Representative -->
+      <div class="filter-group">
+        <label class="filter-label">Representante</label>
+        <select
+          class="form-select"
+          [(ngModel)]="filters.representative"
+          (ngModelChange)="applyFilters()">
+          <option value="">Todos</option>
+          <option *ngFor="let rep of representatives" [value]="rep">{{ rep }}</option>
+        </select>
+      </div>
+
+      <!-- Manifests -->
+      <div class="filter-group">
+        <label class="filter-label">Manifests</label>
+        <select
+          class="form-select"
+          [(ngModel)]="filters.manifestType"
+          (ngModelChange)="applyFilters()">
+          <option value="">Todos</option>
+          <option value="import">Com Import</option>
+          <option value="export">Com Export</option>
+          <option value="none">Sem</option>
+        </select>
+      </div>
+
+      <!-- Clear Filters -->
+      <button class="btn-clear" (click)="clearFilters()" title="Limpar filtros">
+        <i class="fa fa-times"></i>
+        Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="fa fa-check-circle"></i>
+      {{ successMessage }}
+    </div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="fa fa-exclamation-circle"></i>
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (loading) {
+    <div class="card loading-card">
+      <div class="loading-skeleton">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+          <div class="skeleton-cell"></div>
+          <div class="skeleton-cell"></div>
+          <div class="skeleton-cell"></div>
+          <div class="skeleton-cell"></div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @else if (filteredVisits.length === 0) {
+    <div class="card empty-state">
+      <i class="fa fa-ship empty-icon"></i>
+      <h3>Nenhuma visita encontrada</h3>
+      <p>Não existem visitas que correspondam aos filtros aplicados.</p>
+      <button class="btn-secondary" (click)="clearFilters()">
+        Limpar Filtros
+      </button>
+    </div>
+  }
+
+  <!-- Visits Table -->
+  @else {
+    <div class="card table-card">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#Visita</th>
+              <th>Navio / IMO / Tipo</th>
+              <th>ETA / ETD</th>
+              <th>Estado</th>
+              <th>Dock</th>
+              <th>Manifests</th>
+              <th>Representante</th>
+              <th>Última atualização</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (visit of paginatedVisits; track visit.id) {
+              <tr class="table-row">
+                <td>
+                  <span class="visit-number">{{ visit.visitNumber }}</span>
+                </td>
+
+                <td>
+                  <div class="vessel-info">
+                    <div class="vessel-name">{{ visit.vessel.name }}</div>
+                    <div class="vessel-meta">
+                      <span class="imo">{{ visit.vessel.imo }}</span>
+                      <span class="separator">•</span>
+                      <span class="type">{{ visit.vessel.type }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="dates">
+                    <div class="date-item">
+                      <span class="date-label">ETA:</span>
+                      <span class="date-value">{{ formatDate(visit.eta) }}</span>
+                    </div>
+                    <div class="date-item">
+                      <span class="date-label">ETD:</span>
+                      <span class="date-value">{{ formatDate(visit.etd) }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusBadgeClass(visit.status)">
+                    {{ getStatusLabel(visit.status) }}
+                  </span>
+                </td>
+
+                <td>
+                  @if (visit.dock) {
+                    <span class="dock-badge">
+                      <i class="fa fa-anchor"></i> {{ visit.dock }}
+                    </span>
+                  } @else {
+                    <span class="no-data">—</span>
+                  }
+                </td>
+
+                <td>
+                  <div class="manifest-icons">
+                    @if (visit.manifests.hasImport) {
+                      <span class="manifest-icon import" title="Import">
+                        <i class="fa fa-download"></i>
+                      </span>
+                    }
+                    @if (visit.manifests.hasExport) {
+                      <span class="manifest-icon export" title="Export">
+                        <i class="fa fa-upload"></i>
+                      </span>
+                    }
+                    @if (!visit.manifests.hasImport && !visit.manifests.hasExport) {
+                      <span class="no-data">—</span>
+                    }
+                  </div>
+                </td>
+
+                <td>
+                  <span class="representative">
+                    <i class="fa fa-user"></i> {{ visit.representative }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="time-ago">{{ formatRelativeTime(visit.lastUpdate) }}</span>
+                </td>
+
+                <td>
+                  <div class="actions-cell">
+                    <button
+                      class="btn-actions"
+                      (click)="toggleActionsMenu(visit.id)"
+                      [attr.aria-label]="'Actions for visit ' + visit.visitNumber">
+                      <i class="fa fa-ellipsis-v"></i>
+                    </button>
+
+                    @if (showActionsMenu[visit.id]) {
+                      <div class="actions-menu" (click)="$event.stopPropagation()">
+                        @if (visit.status === VisitStatus.IN_PROGRESS) {
+                          <button class="menu-item" (click)="editVisit(visit)">
+                            <i class="fa fa-edit"></i> Editar
+                          </button>
+                          <button class="menu-item" (click)="submitVisit(visit)">
+                            <i class="fa fa-paper-plane"></i> Submeter
+                          </button>
+                          <button class="menu-item" (click)="duplicateVisit(visit)">
+                            <i class="fa fa-copy"></i> Duplicar
+                          </button>
+                          <button class="menu-item danger" (click)="deleteVisit(visit)">
+                            <i class="fa fa-trash"></i> Apagar
+                          </button>
+                        }
+
+                        @if (visit.status === VisitStatus.PENDING) {
+                          <button class="menu-item" (click)="viewVisit(visit)">
+                            <i class="fa fa-eye"></i> Ver
+                          </button>
+                          <button class="menu-item" (click)="withdrawVisit(visit)">
+                            <i class="fa fa-undo"></i> Retirar
+                          </button>
+                        }
+
+                        @if (visit.status === VisitStatus.APPROVED) {
+                          <button class="menu-item" (click)="viewVisit(visit)">
+                            <i class="fa fa-eye"></i> Ver
+                          </button>
+                        }
+
+                        @if (visit.status === VisitStatus.REJECTED) {
+                          <button class="menu-item" (click)="viewRejectionReason(visit)">
+                            <i class="fa fa-info-circle"></i> Ver motivo
+                          </button>
+                          <button class="menu-item" (click)="correctAndEdit(visit)">
+                            <i class="fa fa-edit"></i> Corrigir & Editar
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages > 1) {
+        <div class="pagination">
+          <button
+            class="page-btn"
+            [disabled]="currentPage === 1"
+            (click)="goToPage(currentPage - 1)">
+            <i class="fa fa-chevron-left"></i>
+          </button>
+
+          @for (page of pageNumbers; track page) {
+            <button
+              class="page-btn"
+              [class.active]="currentPage === page"
+              (click)="goToPage(page)">
+              {{ page }}
+            </button>
+          }
+
+          <button
+            class="page-btn"
+            [disabled]="currentPage === totalPages"
+            (click)="goToPage(currentPage + 1)">
+            <i class="fa fa-chevron-right"></i>
+          </button>
+
+          <span class="pagination-info">
+            Mostrando {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, filteredVisits.length) }} de {{ filteredVisits.length }}
+          </span>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<!-- Rejection Reason Modal -->
+@if (showRejectionModal && selectedVisit) {
+  <div class="modal-overlay" (click)="closeRejectionModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <i class="fa fa-exclamation-triangle"></i>
+          Motivo de Rejeição
+        </h3>
+        <button class="btn-close" (click)="closeRejectionModal()">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="rejection-info">
+          <div class="info-row">
+            <span class="info-label">Visita:</span>
+            <span class="info-value">{{ selectedVisit.visitNumber }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Navio:</span>
+            <span class="info-value">{{ selectedVisit.vessel.name }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Estado:</span>
+            <span class="status-badge badge-rejected">Rejected</span>
+          </div>
+        </div>
+
+        <div class="rejection-reason">
+          <h4>Motivo:</h4>
+          <p>{{ selectedVisit.rejectionReason || 'No reason provided' }}</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="closeRejectionModal()">Fechar</button>
+        <button class="btn-primary" (click)="correctAndEdit(selectedVisit); closeRejectionModal()">
+          Corrigir & Editar
+        </button>
+      </div>
+    </div>
+  </div>
+}
+

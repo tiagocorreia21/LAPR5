@@ -1,0 +1,74 @@
+﻿@startuml
+title Sistema APB - Componentes (C4)
+
+skinparam componentStyle rectangle
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+' --- Sistemas externos / APIs ---
+node "Backend API" as BackendAPI
+node "Frontend API" as FrontendAPI
+node "Planning API" as PlanningAPI
+
+node "<<system (C4)>>\nSistema APB" as Sistema {
+
+  ' --- Frameworks and Persistence Layer ---
+  node "Frameworks and Persistence Layer" as FwLayer {
+    component "Routing" as Routing
+    component "Persistence" as Persistence
+  }
+
+  ' --- Interface Adapter Layers ---
+  node "Interface Adapter Layers" as AdapterLayer {
+    component "Controller" as Controller
+    component "Repository" as Repository
+  }
+
+  ' --- Enterprise Business Rules ---
+  node "Enterprise Business Rules" as EntRules {
+    component "Domain Model DDD" as DomainModel
+  }
+
+  ' --- Application Business Rules ---
+  node "Application Business Rules" as AppRules {
+    component "Application Service" as AppService
+  }
+
+  ' --- Componentes centrais ---
+  component "Data Model" as DataModel
+  component "DTO" as DTO
+}
+
+' -------------------------
+' Relações / APIs
+' -------------------------
+
+' APIs externas a entrar no sistema
+BackendAPI  --> Routing : Backend API
+FrontendAPI --> Routing : Frontend API
+PlanningAPI --> Routing : Planning API
+
+' Frameworks -> Adapters
+Routing --> Controller        : Controller API
+Persistence --> Repository    : Persistence API
+
+' Persistência / modelo de dados
+Repository --> DataModel      : Data Model API
+DataModel --> DomainModel     : Model API
+
+' Regras de negócio
+AppService --> DomainModel    : Model API
+
+' Application service e repository
+AppService --> Repository     : Repo API
+
+' Controller a chamar o application service
+Controller --> AppService     : App Service API
+
+' DTO usado por application service e repository
+AppService --> DTO            : DTO API
+Repository --> DTO            : DTO API
+@enduml

@@ -1,0 +1,54 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "StorageAreaController" as Controller
+participant "StorageAreaService" as Service
+participant "StorageAreaRepository" as Repo
+
+== Update Storage Area ==
+activate Officer
+Officer -> UI : HTTP PUT /storageareas/{id} (StorageAreaDTO)
+activate UI
+
+UI -> Controller : updateStorageArea(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateStorageArea(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validateUpdate(dto)\n• uniqueness\n• capacity constraints\n• storage type\n• location
+
+Service -> Repo : findById(id)
+activate Repo
+Repo --> Service : StorageArea
+deactivate Repo
+
+Service -> Service : update StorageArea properties
+Service -> Service : update assigned docks (if changed)
+
+Service -> Repo : save(StorageArea)
+activate Repo
+Repo --> Service : StorageArea updated
+deactivate Repo
+
+Service --> Controller : success(StorageAreaDTO)
+deactivate Service
+activate Controller
+'HTTP 200 OK - > "A requisição foi bem-sucedida."
+Controller --> UI : HTTP 200 OK (StorageAreaDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success
+deactivate UI
+deactivate Officer
+
+@enduml

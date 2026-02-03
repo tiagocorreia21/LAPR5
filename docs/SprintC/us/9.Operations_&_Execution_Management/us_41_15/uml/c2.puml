@@ -1,0 +1,33 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "LogisticsUser")
+System_Boundary(oem, "OEM Module") {
+    Container(spa, "SPA", "Angular 17+ Standalone", "Two-tab interface (Tasks/Categories) with inline editing, search bar, badge highlighting")
+    Container(api, "OEM API", "Node.js/Express/TypeScript/TypeDI", "CRUD controllers and services for Complementary Tasks with Joi validation")
+    ContainerDb(db, "OEM Database", "MongoDB/Mongoose", "Persist Complementary Task and Category data")
+}
+
+' Relationships - Tasks Tab
+operator -> spa : view tasks with mode badges (PARALLEL: blue, BLOCKING: orange)
+operator -> spa : inline edit tasks (click icon, modify, save)
+operator -> spa : search/filter (identifier, team, VVE, status, mode)
+spa -> api : GET /complementaryTasks (retrieve all tasks)
+spa -> api : GET /complementaryTasks/:id (retrieve by identifier)
+spa -> api : POST /complementaryTasks (create with responsibleTeam, categoryId, mode, status)
+spa -> api : PUT /complementaryTasks/:id (update task fields)
+spa -> api : DELETE /complementaryTasks/:id (delete by identifier)
+
+' Relationships - Categories Tab
+operator -> spa : manage categories (create/edit/delete)
+spa -> api : GET /complementaryTaskCategories (retrieve all categories)
+spa -> api : POST /complementaryTaskCategories (create category)
+spa -> api : PUT /complementaryTaskCategories/:id (update category)
+spa -> api : DELETE /complementaryTaskCategories/:id (delete category)
+
+' Backend Operations
+api -> db : CRUD operations via ComplementaryTaskRepo and CategoryRepo
+db -> api : return domain entities (ComplementaryTask, Category)
+api -> spa : return DTOs (IComplementaryTaskDTO, ICategoryDTO)
+spa -> operator : render UI with inline editing, badges, search/filter
+@enduml

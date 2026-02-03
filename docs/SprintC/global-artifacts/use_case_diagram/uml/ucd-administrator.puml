@@ -1,0 +1,34 @@
+﻿@startuml
+
+left to right direction
+
+actor Administrator as a
+
+'3.2.5
+a --> (UC49: I want to assign or update the internal roles of a given user)
+
+'3.5.1
+a --> (UC60: I want a systematic and automated deployment process for one of the system modules to a controlled DEI environment)
+
+'3.5.2
+a --> (UC61: I want access to the solution to be restricted to clients connected to the DEI internal network)
+
+'3.5.3
+a --> (UC62: I want the list of allowed client endpoints to be configurable by editing a simple text or configuration file)
+
+'3.5.4
+a --> (UC63: I want to define a public folder accessible to all registered users, where they can view shared resources such as port regulations, reports, and statistics)
+
+'3.5.5
+a --> (UC64: I want to control and monitor logins to the remote shells of Linux-based systems)
+
+'3.5.6
+a --> (UC65: I want to identify and quantify the risks associated with the developed solution)
+
+'3.5.7
+a --> (UC66: I want to define the Minimum Business Continuity Objective for the system and propose it to stakeholders)
+
+'3.5.8
+a --> (UC67: I want a backup strategy to be proposed, justified, and implemented that minimizes RPO and WRT)
+
+@enduml

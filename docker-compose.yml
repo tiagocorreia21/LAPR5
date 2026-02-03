@@ -1,0 +1,30 @@
+﻿version: "3.9"
+
+services:
+  webapi:
+    build:
+      context: ./backend        # Contexto de build apontando para a pasta backend
+      dockerfile: WebApi/Dockerfile  # Dockerfile dentro de backend/WebApi
+    container_name: lei-sem5-pi-2025-26-3di-05-api
+    ports:
+      - "${API_PORT:-5005}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Host=postgres_local;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+    depends_on:
+      - postgres_local
+
+  postgres_local:
+    image: postgres:15-alpine
+    container_name: postgres_local
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

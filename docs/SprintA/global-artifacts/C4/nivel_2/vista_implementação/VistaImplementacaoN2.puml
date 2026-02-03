@@ -1,0 +1,67 @@
+﻿@startuml
+' ======== ESTILO VISUAL ========
+title Implementation View - Level 2 (APB - Application Backend)
+
+skinparam package {
+  BackgroundColor #D8E9FF
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  FontStyle bold
+  RoundCorner 25
+  Shadowing true
+}
+
+skinparam rectangle {
+  BackgroundColor #EAF3FF
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  RoundCorner 15
+}
+
+skinparam arrow {
+  Color #1E3A8A
+  Thickness 2
+  FontColor #1E3A8A
+}
+
+skinparam title {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+}
+
+' ======== DIAGRAMA ========
+
+package "APB - Application Backend" #C7E1FF {
+  
+  package "APB-ui" #C9F4FF {
+    rectangle "React / Angular Components/ Three.js" as r1
+    rectangle "CSS / JS / HTML Assets" as r2
+  }
+
+  package "APB-backend" #FFECC7 {
+    rectangle "Controllers" as c1
+    rectangle "Services" as c2
+    rectangle "Repositories" as c3
+    rectangle "Domain" as c4
+  }
+
+  package "APB-database" #E8FFD8 {
+    rectangle "SQL Scripts" as db1
+    rectangle "Entity Mappings" as db2
+  }
+
+  package "APB-shared" #FFF2CC {
+    rectangle "DTOs" as s1
+    rectangle "Common Utilities" as s2
+    rectangle "APIs Interfaces" as s3
+  }
+
+}
+
+r1 --> c1 : REST / JSON
+c1 --> db1 : JDBC / ORM
+c1 --> s1 : Uses DTOs & Utils
+r1 --> s1 : Uses shared DTOs
+
+@enduml

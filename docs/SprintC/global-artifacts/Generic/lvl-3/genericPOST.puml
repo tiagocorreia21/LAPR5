@@ -1,0 +1,48 @@
+@startuml
+autonumber
+skinparam packageStyle rect
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+title Back-End - Post Object
+
+participant ObjectController as ctrl
+participant ObjectService as service
+participant ObjectMapper as mapper
+participant ObjectRepository as repo
+participant Object as domain
+
+database DB
+-> ctrl: POST /object {objectDTO}
+ctrl -> service: register(objectDTO)
+activate service
+
+service -> mapper: mapToDomain(objectDTO)
+activate mapper
+mapper --> domain: <<create>>
+mapper --> service: returns domain
+deactivate mapper
+
+service -> service: validate(domain)
+service -> repo: save(domain)
+activate repo
+
+repo -> DB: insert object
+DB --> repo: returns success
+repo --> service: returns domain
+deactivate repo
+
+service -> mapper: mapToDTO(domain)
+activate mapper
+mapper --> service: returns objectDTO
+deactivate mapper
+
+service --> ctrl: returns objectDTO
+deactivate service
+
+<-- ctrl : returns objectDTO (HTTP 201 Created)
+deactivate ctrl
+
+@enduml

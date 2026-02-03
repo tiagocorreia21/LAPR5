@@ -1,0 +1,57 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "VesselVisitController" as Controller
+participant "VesselVisitService" as Service
+participant "VesselVisitRepository" as VisitRepo
+
+== Reject Vessel Visit ==
+activate Officer
+Officer -> UI : HTTP Request 
+activate UI
+
+UI -> Controller : rejectVisitNotification(id, rejectRequest)
+deactivate UI
+activate Controller
+
+Controller -> Service : rejectVisitNotification(id, rejectRequest)
+deactivate Controller
+
+activate Service
+Service -> VisitRepo : findById(id)
+activate VisitRepo
+VisitRepo --> Service : VesselVisitNotification (or not found)
+deactivate VisitRepo
+
+Service -> Service : validate state is PENDING\n(validate permissions, business rules)
+alt not pending -> error
+    Service --> Controller : error(BusinessException: invalid state)
+    activate Controller
+    Controller --> UI : HTTP 400/409 Business error
+    deactivate Controller
+else valid
+    Service -> Service : visitNotification.reject(reason, officerId, timestamp)
+    Service -> VisitRepo : save(visitNotification)   ' persist state change
+    activate VisitRepo
+    VisitRepo --> Service : saved VisitNotification
+    deactivate VisitRepo
+
+    Service --> Controller : success(VesselVisitNotificationDTO)
+    deactivate Service
+
+    activate Controller
+    Controller --> UI : HTTP 200 OK (VesselVisitNotificationDTO)
+    deactivate Controller
+    activate UI
+    UI --> Officer : success (rejected)
+    deactivate UI
+    deactivate Officer
+end
+
+@enduml

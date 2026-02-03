@@ -1,0 +1,20 @@
+@startuml
+
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "End User", "Uses the SPA")
+
+System_Boundary(app, "System") {
+  
+  Container(webapp, "Frontend (Angular SPA)", "Angular", "Runs in browser")
+  Container(api, "Backend API", "Node/.NET/Java", "Business logic & REST endpoints")
+  ContainerDb(db, "Database", "Postgres/SQL", "Persistent data")
+  Container(auth, "IAM", "Auth", "Authentication & authorization")
+}
+
+Rel(user, webapp, "Uses")
+Rel(webapp, api, "HTTP/JSON")
+Rel(api, db, "JDBC/ORM")
+Rel(webapp, auth, "Auth Connect")
+
+@enduml

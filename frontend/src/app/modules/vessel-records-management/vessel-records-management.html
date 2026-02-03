@@ -1,0 +1,184 @@
+<div class="module-container">
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-anchor"></i> Vessel Records Management</h2>
+      <p class="subtitle">Register and update vessel records for visit notifications</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> Register New Vessel
+    </button>
+  </div>
+
+  <!-- Search/Filter Section -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'vesselName'"
+    (searchChange)="onSearchChange($event)">
+  </app-search-bar>
+
+  <!-- EDIT FORM -->
+  @if (isEditing && editingVessel) {
+    <div class="create-form edit-mode">
+      <h3>Edit Vessel Record</h3>
+      <form (ngSubmit)="updateVessel()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editVesselName">Vessel Name *</label>
+            <input type="text" id="editVesselName" [(ngModel)]="editingVessel.vesselName" name="editVesselName" required>
+            <small>Required - Vessel identification name</small>
+          </div>
+
+          <div class="form-group">
+            <label for="editImoNumber">IMO Number *</label>
+            <input type="text" id="editImoNumber" [(ngModel)]="editingVessel.imoNumber" name="editImoNumber" required maxlength="7">
+            <small>Required - 7 digits with valid check digit</small>
+          </div>
+
+          <div class="form-group">
+            <label for="editVesselTypeId">Vessel Type *</label>
+            <select id="editVesselTypeId" [(ngModel)]="editingVessel.vesselTypeId" name="editVesselTypeId" required>
+              <option value="">Select type...</option>
+              @for (type of vesselTypes; track type.uniqueIdentifier) {
+                <option [value]="type.uniqueIdentifier">{{ type.name }} - {{ type.category }} ({{ type.capacityValue }} TEU)</option>
+              }
+            </select>
+            <small>Required - Reference to existing vessel type</small>
+          </div>
+
+          <div class="form-group">
+            <label for="editOperator">Operator/Owner *</label>
+            <input type="text" id="editOperator" [(ngModel)]="editingVessel.operator" name="editOperator" required>
+            <small>Required - Vessel operator or owner name</small>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Update Vessel
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>Register New Vessel</h3>
+      <form (ngSubmit)="createVessel()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="vesselName">Vessel Name *</label>
+            <input type="text" id="vesselName" [(ngModel)]="newVessel.vesselName" name="vesselName" placeholder="e.g., MSC OSCAR" required>
+            <small>Required - Vessel identification name</small>
+          </div>
+
+          <div class="form-group">
+            <label for="imoNumber">IMO Number *</label>
+            <input type="text" id="imoNumber" [(ngModel)]="newVessel.imoNumber" name="imoNumber" placeholder="e.g., 9074729" required maxlength="7">
+            <small>Required - 7 digits with valid check digit</small>
+          </div>
+
+          <div class="form-group">
+            <label for="vesselTypeId">Vessel Type *</label>
+            <select id="vesselTypeId" [(ngModel)]="newVessel.vesselTypeId" name="vesselTypeId" required>
+              <option value="">Select type...</option>
+              @for (type of vesselTypes; track type.uniqueIdentifier) {
+                <option [value]="type.uniqueIdentifier">{{ type.name }} - {{ type.category }} ({{ type.capacityValue }} TEU)</option>
+              }
+            </select>
+            <small>Required - Reference to existing vessel type</small>
+          </div>
+
+          <div class="form-group">
+            <label for="operator">Operator/Owner *</label>
+            <input type="text" id="operator" [(ngModel)]="newVessel.operator" name="operator" placeholder="e.g., Mediterranean Shipping Company" required>
+            <small>Required - Vessel operator or owner name</small>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Register Vessel
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <div class="vessels-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>Loading vessels...</p>
+      </div>
+    }
+
+    @if (!isLoading && vessels.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-anchor"></i>
+        <p>No vessels registered</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-plus"></i> Register First Vessel
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && vessels.length > 0) {
+      <div class="vessels-grid">
+        @for (vessel of vessels; track vessel.uniqueIdentifier) {
+          <div class="vessel-card">
+            <div class="card-header">
+              <div class="vessel-icon">
+                <i class="fa fa-ship"></i>
+              </div>
+              <div class="vessel-info">
+                <h3>{{ vessel.vesselName }}</h3>
+                <div class="vessel-meta">
+                  <span class="vessel-imo"><i class="fa fa-id-card"></i> {{ vessel.imoNumber }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="info-grid">
+                <div class="info-item">
+                  <i class="fa fa-ship"></i>
+                  <div>
+                    <span class="label">Vessel Type</span>
+                    <span class="value">{{ getVesselTypeName(vessel.vesselTypeId) }}</span>
+                  </div>
+                </div>
+                <div class="info-item">
+                  <i class="fa fa-building"></i>
+                  <div>
+                    <span class="label">Operator/Owner</span>
+                    <span class="value">{{ vessel.operator }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button
+                class="btn btn-edit btn-sm"
+                (click)="editVessel(vessel)">
+                <i class="fa fa-edit"></i> Edit
+              </button>
+              <button
+                class="btn btn-delete btn-sm"
+                (click)="deleteVessel(vessel.uniqueIdentifier)">
+                <i class="fa fa-trash"></i> Delete
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

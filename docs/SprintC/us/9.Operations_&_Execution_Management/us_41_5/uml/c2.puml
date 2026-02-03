@@ -1,0 +1,15 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "Port manager")
+System_Boundary(oem, "OEM Module") {
+    Container(ui, "SPA", "Angular 17+", "Missing Operation Plans module with stats, filters, date groups")
+    Container(backend, "OEM API", "Node.js/Express/TypeScript", "Identify VVNs without plans and regenerate")
+    ContainerDb(db, "In-Memory DB", "TypeScript", "VesselVisitExecutions with operation plan identifiers")
+}
+
+' Relationships
+operator -> ui : view grouped VVNs, filter, trigger regeneration
+ui -> backend : GET /missingOperationPlans, /by-date, /algorithms\nPOST /regenerate
+backend -> db : query/update VVEs with operation plan IDs
+@enduml

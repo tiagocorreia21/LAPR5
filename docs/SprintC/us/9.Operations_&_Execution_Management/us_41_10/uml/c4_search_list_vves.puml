@@ -1,0 +1,148 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Angular SPA\n(VveHistoryModule)" as SPA
+participant "VesselVisitExecutionController" as Controller
+participant "VesselVisitExecutionService" as Service
+participant "IVesselVisitExecutionRepo" as Repo
+database "MongoDB" as DB
+
+== Load All VVEs (Initial) ==
+activate Operator
+Operator -> SPA : navigate to VVE History
+activate SPA
+SPA -> SPA : ngOnInit() -> loadVVEs()
+SPA -> SPA : set isLoading = true
+
+SPA -> Controller : GET /vesselVisitExecutions (no query params)
+deactivate SPA
+activate Controller
+
+Controller -> Controller : extract query parameters\n(all undefined, no filters)
+
+Controller -> Service : getAllVesselVisitExecutions(undefined)
+deactivate Controller
+activate Service
+
+Service -> Repo : findAll()
+activate Repo
+Repo -> DB : query all VVE documents
+activate DB
+DB --> Repo : VVE documents
+deactivate DB
+Repo --> Service : List<VesselVisitExecution> aggregates
+deactivate Repo
+
+Service -> Service : no filters, return all VVEs
+Service -> Service : map aggregates to DTOs\nVesselVisitExecutionMap.toDTO(vve)
+
+Service --> Controller : Result.ok<IVesselVisitExecutionDTO[]>(dtos)
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 200 OK (IVesselVisitExecutionDTO[])
+deactivate Controller
+activate SPA
+
+SPA -> SPA : set vves = response
+SPA -> SPA : applyFilters() -> set filteredVves = vves
+SPA -> SPA : set isLoading = false
+
+SPA --> Operator : display VVE table with all records\n(status badges, timestamps, metrics)
+deactivate SPA
+
+== Apply Server-Side Filters (Backend Query) ==
+Operator -> SPA : apply filters (dateFrom, dateTo, vvnId, status)\nOR use SearchBarComponent
+activate SPA
+SPA -> SPA : user can trigger server-side query\n(optional implementation)
+
+note right
+Current implementation:
+Backend supports query params
+but frontend loads all VVEs
+and filters client-side.
+end note
+
+SPA -> Controller : GET /vesselVisitExecutions?dateFrom=2025-01-01&dateTo=2025-01-31&vvnId=VVN-2025&status=COMPLETED
+deactivate SPA
+activate Controller
+
+Controller -> Controller : extract query parameters:\n• dateFrom = "2025-01-01"\n• dateTo = "2025-01-31"\n• vvnId = "VVN-2025"\n• status = "COMPLETED"
+
+Controller -> Controller : remove undefined values
+
+Controller -> Service : getAllVesselVisitExecutions({ dateFrom, dateTo, vvnId, status })
+deactivate Controller
+activate Service
+
+Service -> Repo : findAll()
+activate Repo
+Repo -> DB : query all VVE documents
+activate DB
+DB --> Repo : VVE documents
+deactivate DB
+Repo --> Service : List<VesselVisitExecution>
+deactivate Repo
+
+== Apply In-Memory Filters ==
+Service -> Service : filter by dateFrom (actualArrival >= fromDate)
+Service -> Service : filter by dateTo (actualArrival <= toDate end-of-day)
+Service -> Service : filter by vvnId (case-insensitive partial match)
+Service -> Service : filter by status (case-insensitive exact match)
+
+Service -> Service : map filtered aggregates to DTOs\nVesselVisitExecutionMap.toDTO(vve)
+
+Service --> Controller : Result.ok<IVesselVisitExecutionDTO[]>(filtered dtos)
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 200 OK (filtered IVesselVisitExecutionDTO[])
+deactivate Controller
+activate SPA
+
+SPA -> SPA : set vves = response (filtered)
+SPA -> SPA : applyFilters() -> filteredVves = vves
+
+SPA --> Operator : display filtered VVE list\n(color-coded status badges, formatted durations)
+deactivate SPA
+
+== Apply Client-Side Filters (Frontend) ==
+Operator -> SPA : modify dateFrom/dateTo/vesselFilter/statusFilter inputs
+activate SPA
+
+SPA -> SPA : applyFilters() method
+SPA -> SPA : filter vves array based on:\n• dateFrom <= actualArrival\n• dateTo >= actualArrival\n• vvnId includes vesselFilter (case-insensitive)\n• status === statusFilter (exact match)
+
+SPA -> SPA : update filteredVves = filtered subset
+
+SPA --> Operator : instantly update table without API call
+deactivate SPA
+
+== Toggle View Mode ==
+Operator -> SPA : click view toggle button
+activate SPA
+
+SPA -> SPA : toggleViewMode()\nviewMode = viewMode === 'table' ? 'timeline' : 'table'
+
+SPA --> Operator : switch between table and timeline views\n(same filteredVves data)
+deactivate SPA
+
+== Export to CSV ==
+Operator -> SPA : click "Export to CSV" button
+activate SPA
+
+SPA -> SPA : exportToCSV() method
+SPA -> SPA : generate CSV from filteredVves:\nheaders + rows.map(vve => [fields])
+
+SPA -> SPA : create Blob, download link\nfilename: vve-history-{timestamp}.csv
+
+SPA --> Operator : browser downloads CSV file\n(all VVE fields and metrics)
+deactivate SPA
+deactivate Operator
+
+@enduml

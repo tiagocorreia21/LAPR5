@@ -1,0 +1,28 @@
+﻿@startuml
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "Web Server" {
+  component "Visualization (UI)" as UI <<container>>
+}
+
+node "App Server" {
+  component "Controller" as Controller
+  component "Application Service" as AppService
+  component "Repository" as Repository
+  component "Domain " as DomainModel
+}
+
+node "Database Server" {
+  database "APB DB" as DB
+}
+
+UI --> Controller : HTTPS / REST
+Controller --> AppService : internal call
+AppService --> Repository : internal call
+Repository --> DB : JDBC / SQL
+
+@enduml

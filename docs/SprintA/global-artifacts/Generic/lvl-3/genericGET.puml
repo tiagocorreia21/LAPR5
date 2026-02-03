@@ -1,0 +1,38 @@
+@startuml
+autonumber
+skinparam packageStyle rect
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+title Back-End - Get All Objects
+
+participant ObjectController as ctrl
+participant ObjectService as service
+participant ObjectRepository as repo
+participant ObjectMapper as mapper
+database DB
+-> ctrl: GET /objects
+ctrl -> service: getAllObjects()
+activate service
+
+service -> repo: getAllObjects()
+activate repo
+repo -> DB: Fetch all objects
+DB --> repo: returns objects
+repo --> service: returns object entities
+deactivate repo
+
+service -> mapper: mapEntitiesToDTOs(object entities)
+activate mapper
+mapper --> service: returns mapped DTOs
+deactivate mapper
+
+service --> ctrl: returns DTO list
+deactivate service
+
+ <-- ctrl : returns resource DTOs (HTTP 200)
+deactivate ctrl
+
+@enduml

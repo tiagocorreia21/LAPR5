@@ -1,0 +1,17 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "PortUser with privileges to manage qualifications")
+System_Boundary(system, "Port Management System") {
+    Container(ui, "Qualifications UI", "Web", "Web interface to create, update and search qualifications")
+    Container(backend, "Qualifications API", "C# ASP.NET Core", "Exposes REST endpoints for qualifications management and enforces business rules")
+    ContainerDb(db, "Qualifications DB", "PostgreSQL", "Stores qualifications and metadata")
+}
+
+
+' Relations
+operator -> ui : open/create/update/search qualifications
+ui -> backend : REST calls (POST /api/qualifications, PUT /api/qualifications/{code}, GET /api/qualifications)
+backend -> db : read/write Qualification records
+
+@enduml

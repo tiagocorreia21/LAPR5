@@ -1,0 +1,91 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA\n(MissingOperationPlansModule)" as UI
+participant "MissingOperationPlansController" as Controller
+participant "MissingOperationPlansService" as Service
+participant "VesselVisitExecutionRepo" as VVERepo
+
+== Regenerate Plans for Date ==
+activate Operator
+Operator -> UI : click "Regenerate Plans" for date
+activate UI
+
+UI -> Controller : GET /api/missingOperationPlans/algorithms
+activate Controller
+Controller -> Service : getAvailableAlgorithms()
+activate Service
+Service --> Controller : Result<string[]>
+deactivate Service
+Controller --> UI : HTTP 200 ["Genetic Algorithm", ...]
+deactivate Controller
+
+UI -> UI : show warning modal\n• select algorithm\n• enter author\n• warn about overwrite
+
+Operator -> UI : confirm regeneration
+
+UI -> Controller : POST /api/missingOperationPlans/regenerate\n{date: "2025-01-15", algorithm: "Genetic Algorithm", author: "john.doe"}
+activate Controller
+
+Controller -> Controller : validate request body\n(Joi: date, algorithm, author required)
+
+Controller -> Service : regeneratePlansForDate(request)
+activate Service
+
+== Validate Request ==
+Service -> Service : validate fields\n• date not empty\n• algorithm not empty\n• author not empty
+
+Service -> Service : getVvnsWithoutPlans(date)
+
+Service -> VVERepo : findAll()
+activate VVERepo
+VVERepo --> Service : all VVEs
+deactivate VVERepo
+
+Service -> Service : filter by date & no operationPlanIdentifier
+
+alt no VVNs found
+    Service --> Controller : Result.fail("No VVNs found")
+    Controller --> UI : HTTP 400 {message: "No VVNs found"}
+    UI --> Operator : show error
+else VVNs found
+    Service -> Service : simulate plan generation\n(assign operationPlanIdentifier)
+    
+    Service -> VVERepo : findAll()
+    activate VVERepo
+    VVERepo --> Service : all VVEs
+    deactivate VVERepo
+    
+    loop for each VVE on date
+        Service -> Service : check if vveDateStr === requestDate
+        alt has existing plan
+            Service -> Service : overwrittenCount++
+        end
+        Service -> Service : assign operation plan ID\nvve.props.operationPlanIdentifier = "PLAN-{date}-{id}"
+        Service -> VVERepo : save(vve)
+        activate VVERepo
+        VVERepo --> Service : VVE updated
+        deactivate VVERepo
+    end
+    
+    Service -> Service : create metadata\n• date, algorithm, author\n• createdAt, vvnsCount
+    
+    Service -> Service : create response\n• success: true\n• message\n• metadata\n• overwrittenPlans count
+    
+    Service --> Controller : Result.ok(IRegeneratePlansResponseDTO)
+    deactivate Service
+    
+    Controller --> UI : HTTP 200 OK\n{success, message, metadata, overwrittenPlans}
+    deactivate Controller
+    
+    UI --> Operator : show success message\n"Regenerated X plans for date"
+    deactivate UI
+end
+deactivate Operator
+
+@enduml

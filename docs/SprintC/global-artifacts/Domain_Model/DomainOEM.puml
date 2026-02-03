@@ -1,0 +1,339 @@
+﻿@startuml
+title OEM – Updated Domain Model (Operations & Execution Management)
+
+skinparam class {
+  BackgroundColor<<Shared Reference>> #FFDBBB
+  BorderColor<<Shared Reference>> #000000
+}
+
+'======================================================================================================================
+' OEM – OPERATIONS & EXECUTION MANAGEMENT (UPDATED)
+'======================================================================================================================
+
+package "OEM - Operations & Execution Management" {
+
+  ' ---------------------------------------------
+  ' OPERATION PLANNING AGGREGATE (OperationPlan)
+  ' ---------------------------------------------
+  package "Operation Planning" <<aggregate>> {
+    
+    ' Types of tasks that can appear in a plan.
+    enum TaskType {
+      UNLOAD_CONTAINER
+      LOAD_CONTAINER
+      MOVE_TO_YARD
+      STACK_IN_YARD
+      MOVE_TO_WAREHOUSE
+    }
+
+    ' The lifecycle of a plan in the implemented system.  Note that the
+    ' original diagram suggested IN_PROGRESS/COMPLETED but the code uses
+    ' SUPERSEDED as an intermediate state instead.
+    enum PlanStatus {
+      DRAFT
+      SCHEDULED
+      SUPERSEDED
+      CANCELLED
+    }
+
+    ' Aggregate root representing a planned set of cargo operations for a vessel visit.
+    class OperationPlan <<Aggregate>> <<Root>> {
+      - planId: Identity
+      - vvnId: Identity            
+      - targetDay: Date            
+      - dockId: Identity           
+      - status: PlanStatus         
+      - createdAt: DateTime
+      - createdBy: Identity        
+      - algorithmUsed: String      
+      - plannedStart: DateTime     
+      - plannedEnd: DateTime       
+      - totalOperations: Integer   
+    }
+    ' Value object describing a single planned operation within the plan.
+    class PlannedOperation <<value object>> {
+      - sequenceNumber: Integer      
+      - taskType: TaskType           
+      - plannedStart: DateTime
+      - plannedEnd: DateTime
+      - assignedCraneIds: String[*]  
+      - assignedTruckIds: String[*]  
+      - assignedStaffIds: String[*]  
+      - storageAreaId: String        
+      - notes: String
+    }
+
+    OperationPlan --> TaskType
+
+    ' Relationships in the Operation Planning context
+    OperationPlan --> "0..*" PlannedOperation : operations
+    OperationPlan --> PlanStatus
+  }
+
+  ' ---------------------------------------------
+  ' VESSEL VISIT EXECUTION AGGREGATE (VesselVisitExecution)
+  ' ---------------------------------------------
+  package "Vessel Visit Execution " <<aggregate>> {
+
+    ' Statuses for execution of a vessel visit.  Implementation allows
+    ' suspension or cancellation in addition to completion.
+    enum ExecutionStatus {
+      IN_PROGRESS
+      COMPLETED
+      SUSPENDED
+      CANCELLED
+    }
+
+    ' Statuses for individual executed operations.
+    enum OperationExecutionStatus {
+      PLANNED
+      STARTED
+      COMPLETED
+      DELAYED
+      CANCELLED
+    }
+
+    ' Types of warnings that can be raised during execution.
+    enum WarningType {
+      DOCK_MISMATCH
+      DELAY
+      OTHER
+    }
+
+    ' Aggregate root capturing the real-time execution of a vessel visit.
+    class VesselVisitExecution <<Aggregate>> <<Root>> {
+      - vveId: Identity
+      - vvnId: Identity             
+      - vesselName: String
+      - vesselType: String
+      - vesselIMO: String
+      - cargo: String
+      - agent: String
+      - assignedDock: Identity
+      - actualDockId: Identity
+      - plannedDockId: Identity
+    }
+
+    ' Value objects representing significant timestamps.
+    class ActualArrivalTime <<value object>> {
+      - timestamp: DateTime
+    }
+    class ActualBerthTime <<value object>> {
+      - timestamp: DateTime
+    }
+    class ActualUnberthTime <<value object>> {
+      - timestamp: DateTime
+    }
+    class ActualDepartureTime <<value object>> {
+      - timestamp: DateTime
+    }
+
+    ' Value objects representing measured durations.  All durations are
+    ' validated to be non‑negative.
+    class TotalTurnaroundTime <<value object>> {
+      - value: Integer  ' minutes
+    }
+    class BerthOccupancyTime <<value object>> {
+      - value: Integer  ' minutes
+    }
+    class WaitingTimeForBerthing <<value object>> {
+      - value: Integer  ' minutes
+    }
+    class ArrivalDelay <<value object>> {
+      - value: Integer  ' minutes
+    }
+
+    ' Value object representing a warning during execution.
+    class Warning <<value object>> {
+      - warningId: Identity
+      - type: WarningType
+      - message: String
+      - timestamp: DateTime
+      - createdBy: Identity
+    }
+
+    ' Value object for an executed operation.  Created from a planned
+    ' operation and updated as execution progresses.
+    class ExecutedOperation <<value object>> {
+      - sequenceNumber: Integer       
+      - taskType: TaskType             
+      - plannedStart: DateTime
+      - plannedEnd: DateTime
+      - actualStart: DateTime
+      - actualEnd: DateTime
+      - plannedCraneIds: String[*]
+      - plannedTruckIds: String[*]
+      - plannedStaffIds: String[*]
+      - actualCraneIds: String[*]
+      - actualTruckIds: String[*]
+      - actualStaffIds: String[*]
+      - status: OperationExecutionStatus
+      - notes: String
+      - operatorId: Identity
+      - lastUpdatedAt: DateTime
+    }
+
+   
+    ' Relationships within the Vessel Visit Execution context
+    VesselVisitExecution --> ExecutionStatus
+    VesselVisitExecution --> "0..*" ExecutedOperation : executedOperations
+    VesselVisitExecution --> "0..*" Warning : warnings
+    
+    ' Associations to value objects
+    VesselVisitExecution "0..1" --* "1" ActualArrivalTime
+    VesselVisitExecution "0..1" --* "1" ActualBerthTime
+    VesselVisitExecution "0..1" --* "1" ActualUnberthTime
+    VesselVisitExecution "0..1" --* "1" ActualDepartureTime
+    VesselVisitExecution "0..1" --* "1" TotalTurnaroundTime
+    VesselVisitExecution "0..1" --* "1" BerthOccupancyTime
+    VesselVisitExecution "0..1" --* "1" WaitingTimeForBerthing
+    VesselVisitExecution "0..1" --* "1" ArrivalDelay
+
+    WarningType "1" <- "0..1" Warning
+    OperationExecutionStatus "1" <- "0..*" ExecutedOperation
+  }
+
+  ' ---------------------------------------------
+  ' INCIDENT MANAGEMENT AGGREGATE (Incident)
+  ' ---------------------------------------------
+  package "Incident Management " <<aggregate>> {
+    
+    enum IncidentStatus {
+      ACTIVE
+      RESOLVED
+    }
+    enum IncidentSeverity {
+      MINOR
+      MAJOR
+      CRITICAL
+    }
+
+    class Incident <<Aggregate>> <<Root>> {
+      - incidentId: Identity
+      - typeId: Identity         
+      - startTime: DateTime
+      - endTime: DateTime
+      - severity: IncidentSeverity
+      - description: Description
+      - responsibleUserId: Identity
+      - status: IncidentStatus
+      - affectedVVEs: Identity[*] 
+      - affectsAllOngoing: Boolean
+      - affectsUpcoming: Boolean
+    }
+
+    class IncidentType <<Aggregate>> <<Root>> {
+      - incidentTypeId: Identity
+      - code: String
+      - name: Name
+      - description: Description
+      - severity: IncidentSeverity
+      - parentTypeId: Identity
+    }
+
+    ' Relationships in the Incident context
+    Incident --> IncidentStatus
+    Incident --> IncidentSeverity
+    Incident --> Description
+    Incident --> "1" IncidentType : type
+  }
+
+  ' ---------------------------------------------
+  ' COMPLEMENTARY TASKS AGGREGATE (ComplementaryTaskCategory / ComplementaryTask)
+  ' ---------------------------------------------
+  package "Complementary Tasks " <<aggregate>> {
+
+    enum ComplementaryTaskStatus {
+      ONGOING
+      COMPLETED
+    }
+    enum ComplementaryTaskMode {
+      PARALLEL       
+      BLOCKING       
+    }
+
+    class ComplementaryTaskCategory <<Aggregate>> <<Root>> {
+      - categoryId: Identity
+      - name: Name
+      - description: Description
+      - duration: Duration
+    }
+
+    class Duration <<value object>> {
+      - minutes: Integer
+    }
+
+    class ResponsibleTeam <<value object>> {
+      - name: String
+    }
+
+    class ComplementaryTask <<Aggregate>> <<Root>> {
+      - taskId: Identity
+      - responsibleTeam: ResponsibleTeam
+      - mode: ComplementaryTaskMode
+      - status: ComplementaryTaskStatus
+      - categoryId: Identity
+      - vesselVisitId: Identity     
+      - startTime: DateTime
+      - endTime: DateTime
+      - notes: String
+    }
+
+    ' Relationships within Complementary Tasks
+    ComplementaryTaskCategory --> "0..*" ComplementaryTask : categorizedTasks
+    ComplementaryTask --> ComplementaryTaskStatus
+    ComplementaryTask --> ComplementaryTaskMode
+    ComplementaryTask --> Duration
+    ComplementaryTask --> ResponsibleTeam
+  }
+}
+    VesselVisitExecution "1" --> "0..*" ComplementaryTask : complementaryTasks
+    VesselVisitExecution "0..*" <-- "1" Incident : incidents
+
+'======================================================================================================================
+' SHARED AGGREGATE (UNMODIFIED)
+'======================================================================================================================
+
+package "Shared" <<aggregate>> {
+  class Shared <<Aggregate>> <<Root>> {}
+
+  class Name <<value object>> {
+    - name: String
+  }
+
+  class identifier <<value object>> {
+    - id: Identity
+  }
+  class Description <<value object>> {
+    - description: String
+  }
+
+  class Warning <<value object>> {
+    - warningId: Identity
+    - type: String
+    - message: String
+    - timestamp: DateTime
+    - createdBy: Identity
+  }
+
+ 
+
+  class TimeRange <<value>> {
+    - start: Time
+    - end: Time
+  }
+
+  Shared --* Name
+  Shared --* identifier
+  Shared --* Warning
+  Shared --* TimeRange
+  Shared --* Description
+ 
+}
+
+OperationPlan "1" --> "1" VesselVisitExecution : uses
+
+
+
+
+@enduml

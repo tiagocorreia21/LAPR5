@@ -1,0 +1,13 @@
+﻿@startuml
+
+title US226 Use Case Diagram
+
+left to right direction
+
+actor PortAuthority as pa
+
+pa --> (UC10: Register representative shipping agent organization)
+pa --> (UC11: Update representative shipping agent organization)
+pa --> (UC12: Deactivate representative shipping agent organization)
+
+@enduml

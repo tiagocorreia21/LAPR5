@@ -1,0 +1,178 @@
+<div class="module-container">
+  <!-- Module Header -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-certificate"></i> Qualifications Management</h2>
+      <p class="subtitle">Manage staff certifications and training requirements</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> Add New Qualification
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-bar">
+    <i class="fa fa-search"></i>
+    <input
+      type="text"
+      [(ngModel)]="searchQuery"
+      [ngModelOptions]="{standalone: true}"
+      (input)="filterQualifications()"
+      placeholder="Search by code, designation, or description..."
+      class="search-input">
+    @if (searchQuery) {
+      <button class="clear-search" (click)="searchQuery = ''; filterQualifications()">
+        <i class="fa fa-times"></i>
+      </button>
+    }
+  </div>
+
+  <!-- Create Form -->
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>Create New Qualification</h3>
+      <form (ngSubmit)="createQualification()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="code">Qualification Code *</label>
+            <input
+              type="text"
+              id="code"
+              [(ngModel)]="newQualification.code"
+              name="code"
+              placeholder="e.g., CRANE-OP"
+              required>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="designation">Designation *</label>
+            <input
+              type="text"
+              id="designation"
+              [(ngModel)]="newQualification.designation"
+              name="designation"
+              placeholder="e.g., Crane Operator License"
+              required>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="description">Description</label>
+            <textarea
+              id="description"
+              [(ngModel)]="newQualification.description"
+              name="description"
+              rows="3"
+              placeholder="Describe this qualification..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Create Qualification
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Qualifications List -->
+  <div class="qualifications-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>Loading qualifications...</p>
+      </div>
+    }
+
+    @if (!isLoading && qualifications.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-certificate"></i>
+        <p>No qualifications found</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-plus"></i> Create First Qualification
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && qualifications.length > 0 && filteredQualifications.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-search"></i>
+        <p>No qualifications match your search</p>
+        <button class="btn btn-secondary btn-sm" (click)="searchQuery = ''; filterQualifications()">
+          <i class="fa fa-times"></i> Clear Search
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && filteredQualifications.length > 0) {
+      <div class="qualifications-grid">
+        @for (qualification of filteredQualifications; track qualification.id) {
+          <div class="qualification-card">
+            <div class="card-header">
+              <div class="qual-icon">
+                <i class="fa fa-certificate"></i>
+              </div>
+              <div class="qual-info">
+                <h3>{{ qualification.designation }}</h3>
+                <span class="qual-code">{{ qualification.code }}</span>
+              </div>
+            </div>
+
+            <div class="card-body">
+              @if (editingQualificationId === qualification.id) {
+                <!-- Edit Form -->
+                <div class="edit-form">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label>Code</label>
+                      <input type="text" [(ngModel)]="qualification.code" name="code_{{qualification.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="form-group full-width">
+                      <label>Designation</label>
+                      <input type="text" [(ngModel)]="qualification.designation" name="designation_{{qualification.id}}" class="form-control" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="form-group full-width">
+                      <label>Description</label>
+                      <textarea [(ngModel)]="qualification.description" name="description_{{qualification.id}}" rows="3" class="form-control" [ngModelOptions]="{standalone: true}"></textarea>
+                    </div>
+                  </div>
+                  <div class="edit-actions">
+                    <button class="btn btn-primary btn-sm" (click)="saveQualification(qualification)">
+                      <i class="fa fa-save"></i> Save
+                    </button>
+                    <button class="btn btn-secondary btn-sm" (click)="cancelEdit()">
+                      <i class="fa fa-times"></i> Cancel
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <!-- View Mode -->
+                @if (qualification.description) {
+                  <p class="description">{{ qualification.description }}</p>
+                }
+              }
+            </div>
+
+            <div class="card-actions">
+              @if (editingQualificationId !== qualification.id) {
+                <button
+                  class="btn btn-edit btn-sm"
+                  (click)="editQualification(qualification)">
+                  <i class="fa fa-edit"></i> Edit
+                </button>
+                <button
+                  class="btn btn-delete btn-sm"
+                  (click)="deleteQualification(qualification.id)">
+                  <i class="fa fa-trash"></i> Delete
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

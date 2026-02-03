@@ -1,0 +1,114 @@
+@startuml
+
+!define Table(name,desc) class name as "desc" << (T,#FFAAAA) >>
+!define primary_key(x) <b><color:#b8861b><&key></color> x</b>
+!define foreign_key(x) <color:#aaaaaa><&key></color> x
+!define column(x) <color:#efefef><&media-record></color> x
+!define index(x) <color:#00ff00><&flash></color> x
+
+Table(incidents, "incidents") {
+  primary_key(_id) : ObjectId
+  column(identifier) : String <<unique>>
+  foreign_key(incidentTypeId) : ObjectId
+  column(startTime) : Date
+  column(endTime) : Date? <<nullable>>
+  column(severity) : String <<enum>>
+  column(description) : String
+  column(responsibleUserId) : String
+  column(status) : String <<enum>>
+  column(duration) : Number? <<computed>>
+  column(affectedVVEs) : Array<String>
+  column(affectsAllOngoing) : Boolean
+  column(affectsUpcoming) : Boolean
+  column(createdAt) : Date
+  column(updatedAt) : Date
+  --
+  index(identifier) : unique
+  index(status) : non-unique
+  index(startTime) : descending
+  index(severity) : non-unique
+  index(incidentTypeId) : non-unique
+  index(affectedVVEs) : array
+}
+
+Table(incidentTypes, "incidentTypes") {
+  primary_key(_id) : ObjectId
+  column(code) : String <<unique>>
+  column(name) : String
+  column(description) : String
+  column(severity) : String <<enum>>
+  foreign_key(parentTypeId) : ObjectId? <<nullable>>
+  column(createdAt) : Date
+  column(updatedAt) : Date
+  --
+  index(code) : unique
+  index(parentTypeId) : non-unique
+}
+
+Table(vves, "vesselVisitExecutions") {
+  primary_key(_id) : ObjectId
+  column(identifier) : String <<unique>>
+  column(vesselId) : String
+  column(status) : String
+  column(startTime) : Date
+  column(endTime) : Date?
+  column(...) : ...
+}
+
+incidents }o--|| incidentTypes : references
+incidents }o--o{ vves : affects (via affectedVVEs)
+incidentTypes }o--o| incidentTypes : parent-child
+
+note right of incidents
+  **Collection: incidents**
+  
+  **Indexes:**
+  • identifier (unique)
+  • status (filter active/resolved)
+  • startTime (desc, for chronological listing)
+  • severity (filter by criticality)
+  • incidentTypeId (filter by type)
+  • affectedVVEs (array index for VVE queries)
+  
+  **Computed Fields:**
+  • status: derived from endTime
+    - ACTIVE if endTime is null
+    - RESOLVED if endTime is set
+  • duration: calculated when resolved
+    - (endTime - startTime) in minutes
+  
+  **Array Field:**
+  • affectedVVEs: stores VVE identifiers
+    - Manual selection of specific VVEs
+    - Empty if using flags
+end note
+
+note right of incidentTypes
+  **Collection: incidentTypes**
+  (Managed via US 4.1.12)
+  
+  Provides categorization for incidents:
+  • Code: T-INC001, T-INC002, etc.
+  • Hierarchical structure via parentTypeId
+  • Default severity per type
+  
+  Examples:
+  • Equipment Failure
+    - Crane Malfunction
+    - Conveyor Breakdown
+  • Weather Disruption
+    - Fog
+    - Storm
+end note
+
+note bottom of vves
+  **Collection: vesselVisitExecutions**
+  (VVE System)
+  
+  Incidents can affect VVEs:
+  1. Specific VVEs (via affectedVVEs array)
+  2. All ongoing VVEs (affectsAllOngoing flag)
+  3. Upcoming VVEs (affectsUpcoming flag)
+end note
+
+@enduml

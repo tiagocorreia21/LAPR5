@@ -1,0 +1,49 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA\n(MissingOperationPlansModule)" as UI
+participant "MissingOperationPlansController" as Controller
+participant "MissingOperationPlansService" as Service
+participant "VesselVisitExecutionRepo" as VVERepo
+
+== Get VVNs Without Plans (Grouped by Date) ==
+activate Operator
+Operator -> UI : open Missing Operation Plans module
+activate UI
+
+UI -> Controller : GET /api/missingOperationPlans/by-date
+activate Controller
+
+Controller -> Service : getVvnsWithoutPlansByDate()
+activate Service
+
+Service -> Service : getVvnsWithoutPlans()
+
+Service -> VVERepo : findAll()
+activate VVERepo
+VVERepo --> Service : all VVEs
+deactivate VVERepo
+
+Service -> Service : filter VVEs without operationPlanIdentifier
+Service -> Service : map to IVvnWithoutPlanDTO\n(mock vessel data)
+
+Service -> Service : group by estimatedArrival date
+Service -> Service : sort by date
+
+Service --> Controller : Result<{date, vvns}[]>
+deactivate Service
+
+Controller --> UI : HTTP 200 OK\n[{date: "2025-01-15", vvns: [...]}]
+deactivate Controller
+
+UI -> UI : display date groups with stats\n(total VVNs, days affected)
+UI --> Operator : show expandable date groups
+deactivate UI
+deactivate Operator
+
+@enduml

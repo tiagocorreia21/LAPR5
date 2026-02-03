@@ -1,0 +1,73 @@
+{
+  "name": "angular-three",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --host 0.0.0.0 --port 4200 --proxy-config proxy.conf.js",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "test:unit": "ng test --watch=false",
+    "test:all": "npm run test:unit; npm run test:e2e",
+    "test:all:parallel": "npm run test:unit & npm run test:e2e",
+    "serve:ssr:angular-three": "node dist/angular-three/server/server.mjs",
+    "cypress:open": "cypress open",
+    "cypress:run": "cypress run",
+    "test:e2e": "cypress run --spec \"cypress/e2e/**/*.cy.ts\"",
+    "test:e2e:sao": "cypress run --spec \"cypress/e2e/sao/**/*.cy.ts\"",
+    "test:e2e:sar": "cypress run --spec \"cypress/e2e/sar/**/*.cy.ts\""
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/common": "^20.3.0",
+    "@angular/compiler": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0",
+    "@angular/platform-browser": "^20.3.0",
+    "@angular/platform-browser-dynamic": "^20.3.0",
+    "@angular/platform-server": "^20.3.0",
+    "@angular/router": "^20.3.0",
+    "@angular/ssr": "^20.3.10",
+    "@auth0/auth0-angular": "^2.3.0",
+    "@types/three": "^0.180.0",
+    "axios": "^1.12.2",
+    "express": "^5.1.0",
+    "rxjs": "~7.8.0",
+    "three": "^0.180.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^20.3.10",
+    "@angular-devkit/core": "^20.3.10",
+    "@angular-devkit/schematics": "^20.3.10",
+    "@angular/build": "^20.3.10",
+    "@angular/cli": "^20.3.10",
+    "@angular/compiler-cli": "^20.3.0",
+    "@types/axios": "^0.9.36",
+    "@types/express": "^5.0.1",
+    "@types/jasmine": "~5.1.0",
+    "@types/node": "^20.17.19",
+    "cypress": "^15.6.0",
+    "jasmine-core": "~5.9.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-edge-launcher": "^0.4.2",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "typescript": "~5.9.2",
+    "zone.js": "^0.15.1"
+  }
+}

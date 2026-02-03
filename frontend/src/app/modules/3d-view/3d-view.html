@@ -1,0 +1,22 @@
+<div class="simple-3d-container">
+  <!-- Simple Header -->
+  <div class="simple-header">
+    <h2><i class="fa fa-cube"></i> 3D Port View</h2>
+    <div class="simple-controls">
+      <button class="toggle-btn" (click)="toggleVessels()" [class.active]="showVessels">
+        <i class="fa fa-ship"></i> Vessels
+      </button>
+      <button class="toggle-btn" (click)="toggleResources()" [class.active]="showResources">
+        <i class="fa fa-cubes"></i> Resources
+      </button>
+      <button class="toggle-btn" (click)="toggleDocks()" [class.active]="showDocks">
+        <i class="fa fa-anchor"></i> Docks
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D Canvas -->
+  <div class="canvas-wrapper">
+    <app-port></app-port>
+  </div>
+</div>

@@ -1,0 +1,51 @@
+@startuml
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Shipping Agent Representative" as Rep
+participant "UI" as UI
+participant "VesselVisitController" as Controller
+participant "VesselVisitService" as Service
+participant "VesselVisitNotificationRepository" as Repo
+
+== Edit Notification (Remain IN_PROGRESS) ==
+
+activate Rep
+Rep -> UI : HTTP PUT /vessel-visits/{id} (updated fields, status=IN_PROGRESS)
+activate UI
+
+UI -> Controller : updateVesselVisit(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateInProgress(dto)
+deactivate Controller
+activate Service
+
+Service -> Repo : findById(dto.id)
+activate Repo
+Repo --> Service : existingVesselVisit
+deactivate Repo
+
+Service -> Service : validateEditAllowed(status=IN_PROGRESS)
+Service -> Service : applyChanges()
+
+Service -> Repo : save(updatedVisit)
+activate Repo
+Repo --> Service : updatedVisit
+deactivate Repo
+
+Service --> Controller : success(updatedVisitDTO)
+deactivate Service
+activate Controller
+
+Controller --> UI : HTTP 200 OK (updatedVisitDTO)
+deactivate Controller
+activate UI
+UI --> Rep : success
+deactivate UI
+deactivate Rep
+
+@enduml

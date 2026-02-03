@@ -1,0 +1,54 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "UI" as UI
+participant "OperationPlanController" as Controller
+participant "OperationPlanService" as Service
+participant "OperationPlanRepository" as Repo
+
+== Confirm Operation Plans ==
+activate Operator
+Operator -> UI : HTTP PUT /operation-plans/confirm (OperationPlanDTO)
+activate UI
+
+UI -> Controller : confirmPlans(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : confirmPlans(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validateConfirmation(dto)\n• check day\n• verify VVNs\n• ensure scheduling data
+
+Service -> Repo : findByDay(dto.day)
+activate Repo
+Repo --> Service : existing plans (if any)
+deactivate Repo
+
+Service -> Service : update operation plan details
+Service -> Service : apply confirmed scheduling results
+
+Service -> Repo : saveAll(plans)
+activate Repo
+Repo --> Service : plans updated
+deactivate Repo
+
+Service --> Controller : success(OperationPlanDTO)
+deactivate Service
+activate Controller
+'HTTP 200 OK - > “A requisição foi bem-sucedida.”
+Controller --> UI : HTTP 200 OK (OperationPlanDTO)
+deactivate Controller
+activate UI
+UI --> Operator : success
+deactivate UI
+deactivate Operator
+
+@enduml

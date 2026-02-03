@@ -1,0 +1,118 @@
+<!--
+  Main container: splits the page into a fixed sidebar and a flexible main area.
+-->
+<div class="page">
+  <!-- Sidebar with logo and navigation -->
+  <aside class="sidebar">
+    <div class="logo">
+      <img src="assets/images/logo_bilbaoport.png" alt="Bilbao Port logo" />
+      <div class="brand">
+        <span class="org">Bilbao Port</span>
+        <span class="role">Logistics</span>
+      </div>
+    </div>
+    <nav class="menu">
+      <a class="menu-item active" [routerLink]="['/logistics-operator']" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+        <img class="menu-icon" src="assets/images/icons/dashboard.png" alt="Dashboard" />
+        <span class="menu-label">Dashboard</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/logistics-operator/staff']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/staff.svg" alt="Staff" />
+        <span class="menu-label">Staff</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/logistics-operator/resources']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/resources.svg" alt="Resources" />
+        <span class="menu-label">Resources</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/logistics-operator/qualifications']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/qualifications.svg" alt="Qualifications" />
+        <span class="menu-label">Qualifications</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/logistics-operator/scheduling']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/scheduling.svg" alt="Scheduling" />
+        <span class="menu-label">Scheduling</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/logistics-operator/resources-allocation']" routerLinkActive="active">
+        <i class="fa fa-chart-bar menu-icon" style="font-size: 20px; width: 20px; text-align: center;"></i>
+        <span class="menu-label">Resource Allocation</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/logistics-operator/3d-view']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/3d.png" alt="3D View" />
+        <span class="menu-label">3D View</span>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Language toggle -->
+    <div class="language-toggle">
+      <a href="#">PT</a> | <a href="#">EN</a>
+    </div>
+
+    <!-- Hero / dashboard area -->
+    <section class="hero">
+      <h1>Logistics Operator</h1>
+      <div class="cards">
+        <!-- Staff overview card -->
+        <div class="card overview">
+          <h3>Active Staff</h3>
+          <div class="stat-row"><span class="stat">{{ activeStaff }}</span><span>Staff Members</span></div>
+          <div class="stat-row"><span class="stat">{{ activeQualifications }}</span><span>Qualifications</span></div>
+        </div>
+
+        <!-- Resources card -->
+        <div class="card resources">
+          <h3>Physical Resources</h3>
+          <div class="stat-row"><span class="stat">{{ availableResources }}</span><span>Available</span></div>
+          <div class="stat-row"><span class="stat">{{ totalResources }}</span><span>Total Resources</span></div>
+        </div>
+
+        <!-- Scheduling card -->
+        <div class="card scheduling">
+          <h3>Daily Schedule</h3>
+          <div class="stat-row"><span class="stat">{{ scheduledOperations }}</span><span>Operations Today</span></div>
+          <div class="stat-row"><span class="stat">{{ completedOperations }}</span><span>Completed</span></div>
+        </div>
+
+        <!-- Storage capacity card -->
+        <div class="card storage">
+          <h3>Storage Capacity</h3>
+          <div class="bar">
+            <div class="label">Warehouse</div>
+            <div class="value">{{ storage.warehouse }}%</div>
+            <div class="progress">
+              <div class="progress-value" [style.width.%]="storage.warehouse"></div>
+            </div>
+          </div>
+          <div class="bar">
+            <div class="label">Yard</div>
+            <div class="value">{{ storage.yard }}%</div>
+            <div class="progress">
+              <div class="progress-value" [style.width.%]="storage.yard"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resource Allocation card -->
+        <div class="card allocation clickable" [routerLink]="['/logistics-operator/resources-allocation']">
+          <h3>Resource Allocation</h3>
+          <div class="preview-info">
+            <i class="fa fa-chart-bar" style="font-size: 48px; color: #0172b1; margin-bottom: 10px;"></i>
+            <p>Query and analyze resource allocation</p>
+          </div>
+        </div>
+
+        <!-- 3D visualisation card -->
+        <div class="card view3d clickable" [routerLink]="['/logistics-operator/3d-view']">
+          <h3>3D Visualisation</h3>
+          <div class="preview-info">
+            <i class="fa fa-cube" style="font-size: 48px; color: #0172b1; margin-bottom: 10px;"></i>
+            <p>Click to open interactive 3D port view</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+

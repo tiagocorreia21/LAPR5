@@ -1,0 +1,58 @@
+@startuml
+autonumber
+skinparam packageStyle rect
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+title Back-End - Update Object
+
+participant ObjectController as ctrl
+participant ObjectService as service
+participant ObjectRepository as repo
+participant ObjectMapper as mapper
+participant Object as domain
+
+-> ctrl: PUT /object/{id} {objectDTO}
+ctrl -> service: update(id, objectDTO)
+activate service
+
+service -> repo: findById(id)
+activate repo
+repo --> service: returns object with {id}
+deactivate repo
+
+alt resource found
+    service -> mapper: mapToDomain(objectDTO)
+    activate mapper
+    mapper --> domain: <<update>>
+    mapper --> service: returns updated domain
+    deactivate mapper
+
+    service -> repo: save(updated domain)
+    activate repo
+    repo --> service: returns updated domain
+    deactivate repo
+
+    service -> mapper: mapToDTO(updated domain)
+    activate mapper
+    mapper --> service: returns updated objectDTO
+    deactivate mapper
+
+    service --> ctrl: returns updated objectDTO
+    deactivate service
+
+     <--ctrl : returns updated objectDTO (HTTP 200 OK)
+    deactivate ctrl
+
+else resource not found
+    service --> ctrl: returns error (object not found)
+    deactivate service
+
+    <--ctrl : returns error (HTTP 404 Not Found)
+    deactivate ctrl
+end alt
+
+@enduml

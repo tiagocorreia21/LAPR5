@@ -1,0 +1,31 @@
+﻿@startuml
+
+title Shipping Agent DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Users & Auth" <<aggregate>> {
+  enum UserRole {
+    PORT_AUTHORITY_OFFICER
+    LOGISTICS_OPERATOR
+    SHIPPING_AGENT_REP
+    ADMINISTRATOR
+  }
+
+  class PortUser <<Aggregate>> <<Root>> {
+    - userId: Identity
+    - displayName: String
+    - email: String
+    - password: String
+  }
+  PortUser --> "0..*" UserRole : has
+
+}
+ 
+ @enduml

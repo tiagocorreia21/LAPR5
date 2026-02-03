@@ -1,0 +1,357 @@
+﻿// Port Authority Officer Dashboard Styles
+
+.page {
+  display: flex;
+  height: 100vh;
+  min-height: 100vh;
+  background-color: #f5f7fa;
+}
+
+// Sidebar
+.sidebar {
+  width: 280px;
+  height: 100%;
+  flex: 0 0 280px;
+  background: linear-gradient(180deg, #1a365d 0%, #2d3748 100%);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+  position: relative;
+  z-index: 2;
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+
+    img {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+
+      .org {
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .role {
+        font-size: 13px;
+        font-weight: 400;
+        opacity: 0.8;
+      }
+    }
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: rgba(255, 255, 255, 0.85);
+      transition: all 0.2s ease;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+        color: white;
+      }
+
+      &.active {
+        background-color: rgba(66, 153, 225, 0.3);
+        color: white;
+      }
+
+      .menu-icon {
+        width: 20px;
+        height: 20px;
+        filter: brightness(0) invert(1);
+        opacity: 0.85;
+      }
+
+      .menu-label {
+        font-size: 14px;
+        font-weight: 500;
+      }
+    }
+  }
+}
+
+// Main content
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+// Language toggle
+.language-toggle {
+  position: absolute;
+  top: 20px;
+  right: 32px;
+  z-index: 100;
+  font-size: 14px;
+
+  a {
+    color: #4299e1;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: #1a365d;
+      text-decoration: underline;
+    }
+  }
+}
+
+
+// Hero section
+.hero {
+  flex: 1;
+  padding: 32px;
+  background-image: url('/assets/images/P.authority_darked background.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  h1 {
+    font-size: 36px;
+    font-weight: 700;
+    color: white;
+    margin-bottom: 32px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  }
+}
+
+// Cards grid
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+  max-width: 1400px;
+}
+
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  }
+
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 16px;
+  }
+
+  // Overview card
+  &.overview {
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+
+      .stat {
+        font-size: 32px;
+        font-weight: 700;
+        color: #4299e1;
+      }
+
+      span:last-child {
+        font-size: 14px;
+        color: #718096;
+      }
+    }
+  }
+
+  // Pending visits card
+  &.pending {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &.approve {
+        background-color: #48bb78;
+        color: white;
+
+        &:hover {
+          background-color: #38a169;
+        }
+      }
+
+      &.reject {
+        background-color: #f56565;
+        color: white;
+
+        &:hover {
+          background-color: #e53e3e;
+        }
+      }
+    }
+  }
+
+  // Storage card
+  &.storage {
+    .bar {
+      margin-bottom: 16px;
+
+      .label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #2d3748;
+        margin-bottom: 4px;
+      }
+
+      .value {
+        font-size: 12px;
+        color: #718096;
+        margin-bottom: 8px;
+      }
+
+      .progress {
+        width: 100%;
+        height: 8px;
+        background-color: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+
+        .progress-value {
+          height: 100%;
+          background: linear-gradient(90deg, #4299e1 0%, #3182ce 100%);
+          transition: width 0.3s ease;
+        }
+      }
+    }
+  }
+
+  // 3D view card
+  &.view3d {
+    .no-3d-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      background-color: #f7fafc;
+      border-radius: 8px;
+      color: #a0aec0;
+      font-size: 14px;
+    }
+
+    .preview-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+      border-radius: 8px;
+      text-align: center;
+      padding: 20px;
+
+      p {
+        color: #4a5568;
+        font-size: 14px;
+        margin: 0;
+      }
+    }
+  }
+
+  // Clickable card
+  &.clickable {
+    cursor: pointer;
+    border: 2px solid transparent;
+
+    &:hover {
+      border-color: #4299e1;
+      transform: translateY(-6px);
+      box-shadow: 0 12px 32px rgba(66, 153, 225, 0.2);
+    }
+  }
+
+  // Logs card
+  &.logs {
+    p {
+      color: #718096;
+      font-size: 14px;
+    }
+  }
+}
+
+// Responsive
+@media (max-width: 1024px) {
+  .sidebar {
+    width: 240px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .page {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    padding: 16px;
+
+    .logo {
+      margin-bottom: 20px;
+    }
+
+    .menu {
+      flex-direction: row;
+      overflow-x: auto;
+    }
+  }
+
+  .hero {
+    padding: 16px;
+
+    h1 {
+      font-size: 28px;
+    }
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+

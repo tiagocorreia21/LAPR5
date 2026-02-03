@@ -1,0 +1,15 @@
+<section class="dashboard">
+  <h2>Dashboard</h2>
+  <p class="intro">Welcome to the Bilbao Port Authority application. Use the cards below to navigate to key
+    functions.</p>
+
+  <div class="cards-grid">
+    <app-item-card *ngFor="let item of items"
+                   [title]="item.title"
+                   [value]="item.value"
+                   [description]="item.description"
+                   [icon]="item.icon">
+    </app-item-card>
+  </div>
+</section>
+<app-cube></app-cube>

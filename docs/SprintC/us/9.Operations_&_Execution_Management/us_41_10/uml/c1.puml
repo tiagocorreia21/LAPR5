@@ -1,0 +1,16 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator", "LogisticsUser with LOGISTICS_OPERATOR role")
+System(oem, "OEM Module", "Search and list VVEs with execution metrics and performance analysis")
+
+' Relationships - VVE Search and Analysis
+operator -> oem : view VVE history (table or timeline view)
+operator -> oem : apply filters (date range, vessel, status)
+operator -> oem : use search bar (identifier, vvnId, status)
+operator -> oem : toggle between table and timeline views
+operator -> oem : analyze execution metrics (turnaround time, berth occupancy, delays)
+operator -> oem : view efficiency percentages with color-coded indicators
+operator -> oem : export filtered results to CSV
+operator -> oem : clear all filters
+@enduml

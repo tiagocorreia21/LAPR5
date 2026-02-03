@@ -1,0 +1,28 @@
+@startuml
+
+title Vista Lógica - Nível 1
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "System" as System {
+    port p1
+    port p2
+    port p3
+    port p4
+}
+
+circle "API1" as API1
+circle "API2" as API2
+circle "API3" as API3
+circle "UI" as UI
+
+p1 -up- API1
+p2 -up- API2
+p3 -up- API3
+p4 -up- UI
+
+@enduml

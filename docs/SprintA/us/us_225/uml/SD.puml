@@ -1,0 +1,109 @@
+﻿@startuml
+
+autonumber
+
+skinparam packageStyle rect
+
+title US225 Sequence Diagram
+
+participant SAOController as controller
+participant SAOService as service
+participant SARService as service2
+participant SAODTO as dto
+participant SAOMapper as mapper
+participant SAORepository as repo
+participant SARRepository as repo2
+participant SAO as sao
+database db
+    
+-> controller: POST /SAODTO {SAODTO data}
+
+activate controller
+
+controller -> service2: existsById(SAODTO.id)
+
+deactivate controller
+
+activate service2
+
+service2 -> repo2: existsById(SAODTO.id)
+
+activate repo2
+
+repo2 -> db: existsById(id)
+
+activate db
+
+db -> repo2: exists? (true/false)
+
+deactivate db
+
+alt (exists)
+    repo2 --> service2: returns true
+    service2 --> controller: continue (exists)
+    activate controller
+else (not found)
+    repo2 --> service2: returns false
+    deactivate repo2
+    service2 --> controller: returns error 404 / not found
+    deactivate service2
+end
+
+controller -> service: register(SAODTO)
+
+deactivate controller
+
+activate service
+
+alt (validation)
+    service -> service: validate(sao)
+else (validation fails)
+    service -> service: validate(sao)
+    service -> controller: invalid attribute
+end
+
+service -> mapper: mapToSao(SAODTO)
+
+deactivate service
+
+activate mapper
+
+mapper --> sao**: <<create>>
+
+mapper --> service: returns sao
+
+activate service
+
+service -> repo: save(SAO)
+
+activate repo
+
+repo -> db: insert sao
+
+activate db
+
+repo <-- db: returns sao
+
+deactivate db
+
+repo --> service: returns sao
+
+deactivate repo
+
+service -> mapper: mapToDTO(SAODTO)
+
+mapper --> service: returns SAODTO
+
+deactivate mapper
+
+service --> controller: returns objectDTO
+
+deactivate service
+
+activate controller
+
+<-- controller: returns success message
+
+deactivate controller
+
+@enduml

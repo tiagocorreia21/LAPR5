@@ -1,0 +1,9 @@
+﻿@startuml
+
+left to right direction
+
+actor SystemUser as su
+
+su --> (UC43: I want the SPA to provide suitable pages/forms to perform the actions I am authorized to in Shipping Agent Organization)
+
+@enduml

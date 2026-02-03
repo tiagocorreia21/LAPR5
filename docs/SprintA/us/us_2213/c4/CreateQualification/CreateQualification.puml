@@ -1,0 +1,33 @@
+@startuml
+actor "Logistics Operator" as Operator
+participant "UI" as UI
+participant "QualificationController" as Controller
+participant "QualificationService" as Service
+participant "QualificationRepository" as Repo
+
+== Fill form and submit ==
+Operator -> UI : HTTP Request POST Qualification
+UI -> Controller : createQualification(dto)
+Controller -> Service : createQualification(dto, operatorId)
+
+== Uniqueness check & validation ==
+Service -> Repo : existsByCode(dto.code)
+Repo --> Service : boolean exists
+alt already exists
+    Service --> Controller : error(uniquenessViolation)
+    Controller --> UI : show error (code already in use)
+else not exists
+    Service -> Service : validate(dto)  
+    alt validation failed
+        Service --> Controller : error(validationErrors)
+        Controller --> UI : show validation errors
+    else validation ok
+        Service -> Service : new Qualification(dto)
+        Service -> Repo : save(Qualification)
+        Repo --> Service : saved
+        Service --> Controller : success(QualificationDTO)
+        Controller --> UI : show success and created qualification
+    end
+end
+
+@enduml

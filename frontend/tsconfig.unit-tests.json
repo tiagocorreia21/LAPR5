@@ -1,0 +1,34 @@
+﻿{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/unit-tests",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "typeRoots": [
+      "node_modules/@types"
+    ],
+    "types": [
+      "jasmine",
+      "node"
+    ]
+  },
+  "files": [
+    "unit-tests/test.ts"
+  ],
+  "include": [
+    "unit-tests/**/*.ts",
+    "src/app/**/*.ts",
+    "src/assets/**/*"
+  ],
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/main.ts",
+    "src/main.server.ts",
+    "src/server.ts"
+  ]
+}
+

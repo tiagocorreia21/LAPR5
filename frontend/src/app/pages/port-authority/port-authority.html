@@ -1,0 +1,109 @@
+﻿<!--
+  Main container: splits the page into a fixed sidebar and a flexible main area.
+-->
+<div class="page">
+  <!-- Sidebar with logo and static navigation (links do not navigate yet) -->
+  <aside class="sidebar">
+    <div class="logo">
+      <img src="assets/images/logo_bilbaoport.png" alt="Bilbao Port logo" />
+      <div class="brand">
+        <span class="org">Bilbao Port</span>
+        <span class="role">Authority</span>
+      </div>
+    </div>
+    <nav class="menu">
+      <a class="menu-item" [routerLink]="['/port-authority']" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+        <img class="menu-icon" src="assets/images/icons/dashboard.png" alt="Dashboard" />
+        <span class="menu-label">Dashboard</span>
+      </a>
+      <a class="menu-item" href="javascript:void(0)">
+        <img class="menu-icon" src="assets/images/icons/location-mark.png" alt="Visits" />
+        <span class="menu-label">Visits</span>
+      </a>
+      <a class="menu-item" href="javascript:void(0)">
+        <img class="menu-icon" src="assets/images/icons/dock.png" alt="Docks" />
+        <span class="menu-label">Docks</span>
+      </a>
+      <a class="menu-item" href="javascript:void(0)">
+        <img class="menu-icon" src="assets/images/icons/storages.png" alt="Storage" />
+        <span class="menu-label">Storage</span>
+      </a>
+      <a class="menu-item" [routerLink]="['/port-authority/3d-view']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/3d.png" alt="3D View" />
+        <span class="menu-label">3D View</span>
+      </a>
+
+      <a class="menu-item" [routerLink]="['/port-authority/shipping-agent-organizations']" routerLinkActive="active">
+        <img class="menu-icon" src="assets/images/icons/organization.png" alt="Shipping Agent Organizations" />
+        <span class="menu-label">Shipping Agent Organizations</span>
+      </a>
+
+      <a class="menu-item" href="javascript:void(0)">
+        <img class="menu-icon" src="assets/images/icons/logs.png" alt="Logs" />
+        <span class="menu-label">Logs</span>
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Language toggle -->
+    <div class="language-toggle">
+      <a href="#">PT</a> | <a href="#">EN</a>
+    </div>
+
+    <!-- Hero / dashboard area with background image -->
+    <section class="hero">
+      <h1>Port Authority Officer</h1>
+      <div class="cards">
+        <!-- Port overview card -->
+        <div class="card overview">
+          <h3>Port Overview</h3>
+          <div class="stat-row"><span class="stat">{{ shipsInPort }}</span><span>Ships in Port</span></div>
+          <div class="stat-row"><span class="stat">{{ dockOccupancy }}%</span><span>Dock Occupancy</span></div>
+        </div>
+
+        <!-- Pending visits card -->
+        <div class="card pending">
+          <h3>Pending Visits</h3>
+          <button class="approve">Approve</button>
+          <button class="reject">Reject</button>
+        </div>
+
+        <!-- Storage capacity card -->
+        <div class="card storage">
+          <h3>Storage Capacity</h3>
+          <div class="bar">
+            <div class="label">Warehouse</div>
+            <div class="value">{{ storage.warehouse }}%</div>
+            <div class="progress">
+              <div class="progress-value" [style.width.%]="storage.warehouse"></div>
+            </div>
+          </div>
+          <div class="bar">
+            <div class="label">Yard</div>
+            <div class="value">{{ storage.yard }}%</div>
+            <div class="progress">
+              <div class="progress-value" [style.width.%]="storage.yard"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3D visualisation card -->
+        <div class="card view3d clickable" [routerLink]="['/port-authority/3d-view']">
+          <h3>3D Visualisation</h3>
+          <div class="preview-info">
+            <i class="fa fa-cube" style="font-size: 48px; color: #0172b1; margin-bottom: 10px;"></i>
+            <p>Click to open interactive 3D port view</p>
+          </div>
+        </div>
+
+        <!-- Audit logs card: placeholder for future audit log display -->
+        <div class="card logs">
+          <h3>Audit Logs</h3>
+          <p>No data yet.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>

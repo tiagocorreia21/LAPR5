@@ -1,0 +1,41 @@
+﻿@startuml
+
+title VesselType DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "VesselType" <<aggregate>> {
+
+  entity VesselType <<Aggregate>><<Root>>
+
+  class Name <<Shared Reference>>
+  class Description <<Shared Reference>>
+  class Capacity <<value object>>
+  class MaxNumberOfRows <<value object>>
+  class MaxNumberOfBays <<value object>>
+  class MaxNumberOfTiers <<value object>>
+
+  enum Category {
+    FeederVessels
+    PanamaxVessels
+    PostPanamaxVessels
+    UltraLargeContainerVessels
+  }
+
+
+  VesselType "1" --* "1" Name
+  VesselType "1" --* "1" Description
+  VesselType "1" --* "1" Capacity
+  Capacity -->  Category: have
+  VesselType "1" --* "1" MaxNumberOfRows
+  VesselType "1" --* "1" MaxNumberOfBays
+  VesselType "1" --* "1" MaxNumberOfTiers
+}
+ 
+ @enduml

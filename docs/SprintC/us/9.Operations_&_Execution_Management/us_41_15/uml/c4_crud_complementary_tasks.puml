@@ -1,0 +1,182 @@
+@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "Angular SPA\n(ComplementaryTasksModule)" as SPA
+participant "ComplementaryTaskController" as Controller
+participant "ComplementaryTaskService" as Service
+participant "ComplementaryTaskRepo" as Repo
+database "MongoDB" as DB
+
+== Create Complementary Task ==
+activate Operator
+Operator -> SPA : fill task form (identifier, responsibleTeam, categoryId, mode, status, vesselVisitId, startTime, endTime)
+activate SPA
+
+SPA -> Controller : POST /complementaryTasks (IComplementaryTaskDTO)
+deactivate SPA
+activate Controller
+
+Controller -> Controller : validate request with Joi\n• identifier required\n• responsibleTeam (3-100 chars)
+
+Controller -> Service : createComplementaryTask(dto)
+deactivate Controller
+activate Service
+
+== Validate and Persist ==
+Service -> Service : validate DTO fields\n• responsibleTeam not empty (3-100 chars)\n• mode: PARALLEL or BLOCKING\n• status: ONGOING or COMPLETED
+
+Service -> Service : create ComplementaryTask aggregate\n• ResponsibleTeam value object\n• ComplementaryTaskMode enum\n• ComplementaryTaskStatus enum\n• categoryId string reference\n• vesselVisitId string (not validated)
+
+Service -> Repo : save(ComplementaryTask)
+activate Repo
+Repo -> DB : persist aggregate with Mongoose
+activate DB
+DB --> Repo : saved document
+deactivate DB
+Repo --> Service : ComplementaryTask persisted
+deactivate Repo
+
+Service -> Service : map aggregate to IComplementaryTaskDTO using ComplementaryTaskMap
+
+Service --> Controller : Result.ok<IComplementaryTaskDTO>(dto)
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 201 Created (IComplementaryTaskDTO)
+deactivate Controller
+activate SPA
+
+SPA --> Operator : display success message and refresh list
+deactivate SPA
+
+== Get All Complementary Tasks ==
+Operator -> SPA : view tasks list
+activate SPA
+
+SPA -> Controller : GET /complementaryTasks
+deactivate SPA
+activate Controller
+
+Controller -> Service : getComplementaryTasks()
+deactivate Controller
+activate Service
+
+Service -> Repo : findAll()
+activate Repo
+Repo -> DB : query all tasks
+activate DB
+DB --> Repo : task documents
+deactivate DB
+Repo --> Service : List<ComplementaryTask>
+deactivate Repo
+
+Service -> Service : map each aggregate to DTO using ComplementaryTaskMap
+
+Service --> Controller : Result.ok<IComplementaryTaskDTO[]>(dtos)
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 200 OK (IComplementaryTaskDTO[])
+deactivate Controller
+activate SPA
+
+SPA -> SPA : render task list\n• PARALLEL tasks: blue badge\n• BLOCKING tasks: orange badge "Suspends Ops"
+
+SPA --> Operator : display task list with badges
+deactivate SPA
+
+== Update Complementary Task (Inline Edit) ==
+Operator -> SPA : click edit icon, modify fields (e.g., status ONGOING → COMPLETED)
+activate SPA
+
+SPA -> Controller : PUT /complementaryTasks/:identifier (IComplementaryTaskDTO)
+deactivate SPA
+activate Controller
+
+Controller -> Controller : validate identifier and request body with Joi
+
+Controller -> Service : updateComplementaryTask(identifier, dto)
+deactivate Controller
+activate Service
+
+Service -> Repo : findByIdentifier(identifier)
+activate Repo
+Repo -> DB : query by identifier
+activate DB
+DB --> Repo : task document
+deactivate DB
+Repo --> Service : ComplementaryTask
+deactivate Repo
+
+Service -> Service : update aggregate fields\n• updateResponsibleTeam()\n• updateMode()\n• updateStatus()\n• updateCategoryId()
+
+Service -> Repo : save(ComplementaryTask)
+activate Repo
+Repo -> DB : persist updated document
+activate DB
+DB --> Repo : updated document
+deactivate DB
+Repo --> Service : ComplementaryTask updated
+deactivate Repo
+
+Service -> Service : map aggregate to DTO using ComplementaryTaskMap
+
+Service --> Controller : Result.ok<IComplementaryTaskDTO>(dto)
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 201 Created (IComplementaryTaskDTO)
+deactivate Controller
+activate SPA
+
+SPA --> Operator : display success message and update row inline
+deactivate SPA
+
+== Delete Complementary Task ==
+Operator -> SPA : click delete icon, confirm dialog
+activate SPA
+
+SPA -> Controller : DELETE /complementaryTasks/:identifier
+deactivate SPA
+activate Controller
+
+Controller -> Service : deleteComplementaryTask(identifier)
+deactivate Controller
+activate Service
+
+Service -> Repo : findByIdentifier(identifier)
+activate Repo
+Repo -> DB : query by identifier
+activate DB
+DB --> Repo : task document
+deactivate DB
+Repo --> Service : ComplementaryTask
+deactivate Repo
+
+Service -> Repo : delete(identifier)
+activate Repo
+Repo -> DB : remove document
+activate DB
+DB --> Repo : deleted
+deactivate DB
+Repo --> Service : deleted
+deactivate Repo
+
+Service --> Controller : Result.ok<void>()
+deactivate Service
+activate Controller
+
+Controller --> SPA : HTTP 201 Created (empty body)
+deactivate Controller
+activate SPA
+
+SPA --> Operator : display success message and remove row from table
+deactivate SPA
+deactivate Operator
+
+@enduml

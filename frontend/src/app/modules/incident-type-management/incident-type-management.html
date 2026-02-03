@@ -1,0 +1,215 @@
+<div class="module-container">
+
+  <!-- HEADER -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-exclamation-triangle"></i> {{ t('incidentTypeManagement') }}</h2>
+      <p class="subtitle">{{ t('defineIncidentClassifications') }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm; showCreateForm && loadNextCode()">
+      <i class="fa fa-plus"></i> {{ t('addNewIncidentType') }}
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'name'"
+    (searchChange)="onSearchChange($event)">
+  </app-search-bar>
+
+  <!-- CREATE FORM -->
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>{{ t('createNewIncidentType') }}</h3>
+
+      <form (ngSubmit)="createIncidentType()">
+        <div class="form-grid">
+
+          <!-- Code -->
+          <div class="form-group">
+            <label>{{ t('code') }} *</label>
+            <input type="text" [(ngModel)]="newIncidentType.code" name="createCode" required placeholder="Auto-generated..." readonly />
+          </div>
+
+          <!-- Name -->
+          <div class="form-group">
+            <label>{{ t('name') }} *</label>
+            <input type="text" [(ngModel)]="newIncidentType.name" name="createName" required placeholder="e.g., Equipment Failure" />
+          </div>
+
+          <!-- Severity -->
+          <div class="form-group">
+            <label>{{ t('severity') }} *</label>
+            <select [(ngModel)]="newIncidentType.severity" name="createSeverity" required>
+              <option value="">{{ t('selectSeverity') }}</option>
+              @for (s of severityTypes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Parent Type (Optional) -->
+          <div class="form-group">
+            <label>{{ t('parentType') }} (Optional)</label>
+            <select [(ngModel)]="newIncidentType.parentTypeId" name="createParentTypeId">
+              <option [value]="undefined">Root Level</option>
+              @for (type of incidentTypes; track type.id) {
+                <option [value]="type.id">{{ type.name }}</option>
+              }
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label>{{ t('description') }} *</label>
+          <textarea [(ngModel)]="newIncidentType.description" name="createDescription" required placeholder="Detailed description of the incident type..."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ t('create') }}</button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- EDIT FORM -->
+  @if (isEditing) {
+    <div class="create-form edit-mode">
+      <h3>{{ t('editIncidentType') }}</h3>
+
+      <form (ngSubmit)="saveEdit()">
+        <div class="form-grid">
+
+          <!-- Code -->
+          <div class="form-group">
+            <label>{{ t('code') }} *</label>
+            <input type="text" [(ngModel)]="editingIncidentType.code" name="editCode" required />
+          </div>
+
+          <!-- Name -->
+          <div class="form-group">
+            <label>{{ t('name') }} *</label>
+            <input type="text" [(ngModel)]="editingIncidentType.name" name="editName" required />
+          </div>
+
+          <!-- Severity -->
+          <div class="form-group">
+            <label>{{ t('severity') }} *</label>
+            <select [(ngModel)]="editingIncidentType.severity" name="editSeverity" required>
+              @for (s of severityTypes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Parent Type (Optional) -->
+          <div class="form-group">
+            <label>{{ t('parentType') }} (Optional)</label>
+            <select [(ngModel)]="editingIncidentType.parentTypeId" name="editParentTypeId">
+              <option [value]="undefined">Root Level</option>
+              @for (type of getAvailableParentTypes(); track type.id) {
+                <option [value]="type.id">{{ type.name }}</option>
+              }
+            </select>
+            <small class="form-help">Cannot select itself or its children to prevent circular references</small>
+          </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label>{{ t('description') }} *</label>
+          <textarea [(ngModel)]="editingIncidentType.description" name="editDescription" required></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> {{ t('saveChanges') }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+            <i class="fa fa-times"></i> {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- LIST OF INCIDENT TYPES -->
+  <div class="incident-types-list">
+
+    @if (isLoading) {
+      <div class="loading-state">
+        <p>{{ t('loadingIncidentTypes') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && incidentTypes.length === 0) {
+      <div class="empty-state">
+        <p>{{ t('noIncidentTypesFound') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && incidentTypes.length > 0) {
+      <div class="incident-types-grid">
+
+        @for (v of incidentTypes; track v.id) {
+          <div class="incident-type-card">
+
+            <div class="card-header">
+
+              <div class="type-icon">
+                <i class="fa fa-exclamation-triangle"></i>
+              </div>
+
+              <div class="type-info">
+                <h3>{{ v.name }}</h3>
+                <span class="type-code">{{ v.code }}</span>
+              </div>
+
+            </div>
+
+            <div class="card-body">
+
+              <div class="details">
+                <div class="detail-item">
+                  <i class="fa fa-layer-group"></i>
+                  <span><strong>{{ t('parentType') }}:</strong> {{ getParentTypeName(v.parentTypeId) }}</span>
+                </div>
+
+                <div class="detail-item">
+                  <i class="fa fa-exclamation-circle"></i>
+                  <span><strong>{{ t('severity') }}:</strong> <span [class]="'severity-badge ' + getSeverityClass(v.severity)">{{ v.severity }}</span></span>
+                </div>
+              </div>
+
+              @if (v.description) {
+                <p class="description">{{ v.description }}</p>
+              }
+
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-edit" (click)="startEditing(v)">
+                {{ t('edit') }}
+              </button>
+
+              <button class="btn btn-delete" (click)="deleteIncidentType(v.id!)">
+                {{ t('delete') }}
+              </button>
+            </div>
+
+          </div>
+        }
+
+      </div>
+    }
+  </div>
+
+</div>
+

@@ -1,0 +1,13 @@
+{
+  "computationTime":0.0034220218658447266,
+  "method":"genetic",
+  "mode":"single_crane",
+  "sequence": [
+    {"end":17,"id":"nautilus","start":10},
+    {"end":34,"id":"marenostrum","start":18},
+    {"end":50,"id":"poseidon","start":35},
+    {"end":76,"id":"zeus","start":51},
+    {"end":88,"id":"floating","start":77}
+  ],
+  "totalDelay":13
+}

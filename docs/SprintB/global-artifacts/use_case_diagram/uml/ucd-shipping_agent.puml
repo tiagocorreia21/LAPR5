@@ -1,0 +1,22 @@
+﻿@startuml
+
+left to right direction
+
+actor ShippingAgent as sa
+
+'2.2.8
+sa --> (UC14: Register Vessel Visit Notification)
+
+'2.2.9
+sa --> (UC15: Complete Vessel Visit Notification)
+
+'2.2.10
+sa --> (UC16: Review vessel visit notification status)
+
+'2.2.11
+sa --> (UC17: Register operating staff members)
+sa --> (UC18: Update operating staff members)
+sa --> (UC19: Deactivate/Activate operating staff members)
+sa --> (UC20: List Operating staff members)
+
+@enduml

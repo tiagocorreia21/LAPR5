@@ -1,0 +1,281 @@
+﻿@startuml
+title OEM – Operations & Execution Management (Sprint C)
+
+skinparam class {
+  BackgroundColor<<Shared Reference>> #FFDBBB
+  BorderColor<<Shared Reference>> #000000
+}
+
+'======================================================================================================================
+' OEM – OPERATIONS & EXECUTION MANAGEMENT (SPRINT C)
+'======================================================================================================================
+
+package "OEM - Operations & Execution Management" {
+
+  ' ---------------------------------------------
+  ' OPERATION PLANNING AGGREGATE (OperationPlan)
+  ' ---------------------------------------------
+  package "Operation Planning" <<aggregate>> {
+
+    enum TaskType {
+      UNLOAD_CONTAINER
+      LOAD_CONTAINER
+      MOVE_TO_YARD
+      STACK_IN_YARD
+      MOVE_TO_WAREHOUSE
+    }
+
+    enum TaskStatus {
+      PENDING
+      READY
+      RUNNING
+      COMPLETED
+      BLOCKED
+      CANCELLED
+    }
+
+    enum PlanStatus {
+      DRAFT
+      SCHEDULED
+      IN_PROGRESS
+      COMPLETED
+      CANCELLED
+    }
+
+    class OperationPlan <<Aggregate>> <<Root>> {
+      - planId: Identity
+      - targetDate: Date          ' day of operations
+      - createdAt: DateTime
+      - algorithmUsed: EAT or SPT
+    }
+
+    class OperationTask <<Entity>> {
+      - taskId: Identity
+      - sequenceOrder: Integer
+      - estimatedMinutes: Integer
+    }
+    class TimeRange <<Shared Reference>> {}
+
+    OperationPlan --> "0..*" OperationTask : contains
+    OperationPlan --> PlanStatus
+    OperationTask --> TaskStatus
+    OperationTask --> TaskType
+    OperationTask --> TimeRange
+  }
+
+' ---------------------------------------------
+' VESSEL VISIT EXECUTION AGGREGATE (VesselVisitExecution)
+' ---------------------------------------------
+' !!!!!!!COLOCAR LIGACAO À VESSEL VISIT NOTIFICATION!!!!!!!!!
+package "Vessel Visit Execution" <<aggregate>> {
+
+  enum VVEStatus {
+    IN_PROGRESS
+    COMPLETED
+  }
+
+  class VesselVisitExecution <<Aggregate>> <<Root>> {
+    - vveId: Identity
+  }
+  
+  class ActualArrivalTime <<value object>> {
+      - start: Time
+
+  }
+
+  class ActualBerthTime <<value object>> {
+      - start: Time
+
+  }
+
+  class ActualUnberthTime <<value object>> {
+      - start: Time
+
+  }
+
+  class ActualDepartureTime <<value object>> {
+      - start: Time
+  }
+
+  class ExecutedOperation <<Entity>> {
+    - executedOpId: Identity
+    - status: TaskStatus
+    - actualWindow: TimeRange
+  }
+  
+  class TimeRange <<Shared Reference>> {}
+  
+  ' Aggregation from root to value objects
+  VesselVisitExecution "0..1" --* "1" ActualArrivalTime
+  VesselVisitExecution "0..1" --* "1" ActualBerthTime
+  VesselVisitExecution "0..1" --* "1" ActualUnberthTime
+  VesselVisitExecution "0..1" --* "1" ActualDepartureTime
+
+  VesselVisitExecution --> VVEStatus
+  VesselVisitExecution --> "0..*" ExecutedOperation : records
+  ExecutedOperation --> TaskStatus
+  ExecutedOperation --> TimeRange
+  
+  ActualArrivalTime--> TimeRange
+  ActualBerthTime--> TimeRange
+  ActualDepartureTime--> TimeRange
+  ActualUnberthTime--> TimeRange
+  
+}
+
+  ' ---------------------------------------------
+  ' INCIDENT MANAGEMENT AGGREGATE (Incident)
+  ' ---------------------------------------------
+  package "Incident Management" <<aggregate>> {
+
+    enum IncidentStatus {
+      ACTIVE
+      RESOLVED
+    }
+
+    class Incident <<Aggregate>> <<Root>> {
+      - incidentId: Identity
+      - severity: IncidentSeverity
+    }
+
+    ' Shared references in this aggregate (like your Resources example)
+    class Description <<Shared Reference>> {
+    }
+    enum IncidentSeverity {
+      MINOR
+      MAJOR
+      CRITICAL
+    }
+    
+    class TimeRange <<Shared Reference>> {}
+
+    Incident "1" --* "1" TimeRange
+
+    Incident --> IncidentStatus
+    Incident --> IncidentSeverity
+    Incident --> Description
+  }
+  
+  ' ---------------------------------------------
+  ' INCIDENT TYPE AGGREGATE (IncidentType)
+  ' ---------------------------------------------
+  package "Incident Type " <<aggregate>> {
+
+    class IncidentType <<Aggregate>> <<Root>> {
+      - incidentTypeId: Identity
+      - code: String
+      - name: String
+      - description: String
+    }
+  }
+
+  ' ---------------------------------------------
+  ' COMPLEMENTARY TASKS AGGREGATE (ComplementaryTaskCategory / ComplementaryTask)
+  ' ---------------------------------------------
+  package "Complementary Tasks" <<aggregate>> {
+
+    enum ComplementaryTaskStatus {
+      ONGOING
+      COMPLETED
+    }
+
+    enum ComplementaryTaskMode {
+      PARALLEL      
+      ' runs with cargo ops
+      BLOCKING      
+      ' suspends cargo ops
+    }
+
+    class ComplementaryTaskCategory <<Aggregate>> <<Root>> {
+      - categoryId: Identity
+      - name: Raference
+      - description: Raference
+      - defaultDurationMinutes: Integer
+    }
+
+    class ComplementaryTask <<Aggregate>> <<Root>> {
+      - taskId: Identity
+      - responsibleTeam: String
+    }
+
+    class TimeRange <<Shared Reference>> {}
+
+    ComplementaryTaskCategory --> "0..*" ComplementaryTask : categorizedTasks
+    ComplementaryTask --> ComplementaryTaskStatus
+    ComplementaryTask --> ComplementaryTaskMode
+    ComplementaryTask --> TimeRange
+  }
+
+}
+
+'======================================================================================================================
+' SHARED AGGREGATE
+'   (unchanged from your model – no incident-specific stuff here)
+'======================================================================================================================
+
+package "Shared " <<aggregate>> {
+
+  class Shared <<Aggregate>> <<Root>> {}
+
+  class Name <<value object>> {
+    - name: String
+  }
+
+  class ShortName <<value object>> {
+    - shortName: String
+  }
+
+  class TaxNumber <<value object>> {
+    - taxNumber: String
+  }
+
+  class email <<value object>> {
+    - email: String
+  }
+
+  class PhoneNumber <<value object>> {
+    - phoneNumber: String
+  }
+
+  class Location <<value object>> {
+    - location: String
+  }
+
+  class Description <<value object>> {
+    - description: String
+  }
+
+  class OperationalWeeklyWindow <<value object>> {
+    - monday: TimeRange
+    - tuesday: TimeRange
+    - wednesday: TimeRange
+    - thursday: TimeRange
+    - friday: TimeRange
+    - saturday: TimeRange
+    - sunday: TimeRange
+  }
+
+  class TimeRange <<value>> {
+    - start: Time
+    - end: Time
+  }
+
+  Shared --* Name
+  Shared --* ShortName
+  Shared --* TaxNumber
+  Shared --* email
+  Shared --* PhoneNumber
+  Shared --* Location
+  Shared --* Description
+  Shared --* OperationalWeeklyWindow : has
+  OperationalWeeklyWindow --* TimeRange : has
+}
+
+'======================================================================================================================
+' GLOBAL RELATIONS BETWEEN AGGREGATES (BUSINESS RULES)
+'======================================================================================================================
+
+Incident --> "1" IncidentType : has
+Incident --> "1" VesselVisitExecution : onVisitExecution
+
+@enduml

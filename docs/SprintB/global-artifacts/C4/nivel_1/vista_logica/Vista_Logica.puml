@@ -1,0 +1,30 @@
+@startuml
+
+title Vista Lógica - Nível 1
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+node "Sistema" as Sistema {
+
+  node "Frontend" as FE {
+    component "Frontend" as Frontend
+  }
+
+  node "Backend" as BE {
+    component "Backend" as Backend
+  }
+
+  node "Planning" as PL {
+    component "Planning" as Planning
+  }
+}
+
+Frontend --> Backend
+Planning --> Backend
+Planning <-- Frontend
+
+@enduml

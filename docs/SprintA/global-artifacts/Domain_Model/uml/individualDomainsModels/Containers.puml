@@ -1,0 +1,49 @@
+﻿@startuml
+
+title Container DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Container" <<aggregate>> {
+  enum ContainerStatus {
+    STORED
+    IN_TRANSIT
+    LOADED
+    UNLOADED
+    INSPECTION
+  }
+  enum CargoType {
+    REEFER
+    GENERAL
+    ELECTRONIC
+    HAZMAT
+    OVERSIZED_INDUSTRIAL_EQUIPMENT
+  }
+
+  class Container <<Aggregate>> <<Root>> {
+  }
+
+  class Location <<value object>> {
+    - bay: Integer
+    - row: Integer
+    - tier: Integer
+    - storageId: String
+  }
+
+  class ISO <<value object>> {
+    - containerId: String   ' ISO 6346 identifier
+    }
+
+  Container --> "1" Location : locatedAt
+  Container --> "1" ISO : identifier
+  Container --> "1" CargoType : has
+  Container --> "1" ContainerStatus : has
+}
+ 
+ @enduml

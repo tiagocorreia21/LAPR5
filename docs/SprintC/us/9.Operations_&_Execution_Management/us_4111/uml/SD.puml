@@ -1,0 +1,90 @@
+@startuml
+
+autonumber
+
+skinparam packageStyle rect
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+title Sequence Diagram US4111
+
+participant User as user
+
+participant UI as ui
+
+participant VVEController as ctrl
+participant VVEService as service
+participant VVEMapper as mapper
+participant VVE as domain
+participant VVERepository as repo
+
+user -> ui: start the process for completing vve
+
+ui -> user: shows menu and requests data
+
+user -> ui: inserts data
+ui -> ctrl: PUT /vve/{id} {vveDTO}
+ctrl -> service: update(id, vveDTO)
+activate service
+
+service -> repo: findById(id)
+activate repo
+repo --> service: returns vve with {id}
+deactivate repo
+
+alt resource found
+    
+    service -> mapper: mapToDomain(vveDTO)
+    
+    activate mapper
+    
+    mapper --> domain: <<update>>
+    
+    mapper --> service: returns updated vve
+    
+    deactivate mapper
+
+    service -> repo: save(updated vve)
+    
+    activate repo
+    
+    repo --> service: returns updated vve
+    
+    deactivate repo
+
+    service -> mapper: mapToDTO(updated vve)
+    
+    activate mapper
+    
+    mapper --> service: returns updated vveDTO
+    
+    deactivate mapper
+
+    service --> ctrl: returns updated vveDTO
+    
+    deactivate service
+
+    ui <--ctrl : returns updated vveDTO (HTTP 200 OK)
+    
+    deactivate ctrl
+    
+    ui -> user: vve completed
+
+else resource not found
+    
+    service --> ctrl: returns error (vve not found)
+    
+    deactivate service
+
+    ui <--ctrl : returns error (HTTP 404 Not Found)
+    
+    deactivate ctrl
+    
+    ui -> user : vve not found
+    
+end alt
+
+@enduml

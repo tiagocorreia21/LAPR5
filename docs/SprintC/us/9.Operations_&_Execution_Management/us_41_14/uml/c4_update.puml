@@ -1,0 +1,66 @@
+﻿@startuml
+title US414 - Update Complementary Task Category
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Operations Supervisor" as Supervisor
+participant "SPA / UI" as UI
+participant "ComplementaryTaskCategoryController" as Controller
+participant "ComplementaryTaskCategoryService" as Service
+participant "ComplementaryTaskCategoryRepository" as Repo
+
+== Update Complementary Task Category ==
+activate Supervisor
+Supervisor -> UI : Edita categoria existente\nPUT /complementary-task-categories/{id} (CategoryDTO)
+activate UI
+
+UI -> Controller : PUT /api/complementary-task-categories/{id}\nupdateCategory(id, CategoryDTO)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateCategory(id, CategoryDTO)
+deactivate Controller
+activate Service
+
+== Validate & Load Existing ==
+Service -> Service : validateUpdate(CategoryDTO)\n- nome obrigatório\n- descrição válida\n- duração/impacto válidos (se fornecidos)
+
+' Se o código puder ser alterado, valida também unicidade
+Service -> Service : if code changed then\n  validate uniqueness
+
+Service -> Repo : findById(id)
+activate Repo
+Repo --> Service : ComplementaryTaskCategory (existing)
+deactivate Repo
+
+== Apply Changes & Persist ==
+Service -> Service : apply changes to\nComplementaryTaskCategory\n(name, description,\ndefaultDuration, expectedImpact, ...)
+
+' Se código for editável e precisar de verificação adicional
+'Service -> Repo : existsByCode(CategoryDTO.code)
+'activate Repo
+'Repo --> Service : false
+'deactivate Repo
+
+Service -> Repo : save(ComplementaryTaskCategory)
+activate Repo
+Repo --> Service : ComplementaryTaskCategory (updated)
+deactivate Repo
+
+Service --> Controller : CategoryDTO (updated)
+deactivate Service
+activate Controller
+
+' HTTP 200 OK – atualização bem-sucedida
+Controller --> UI : HTTP 200 OK\n(CategoryDTO)
+deactivate Controller
+activate UI
+
+UI --> Supervisor : Mostrar mensagem de sucesso\n"Categoria atualizada com sucesso"
+deactivate UI
+deactivate Supervisor
+
+@enduml

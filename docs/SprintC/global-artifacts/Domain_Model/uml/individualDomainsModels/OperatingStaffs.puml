@@ -1,0 +1,62 @@
+﻿@startuml
+
+title Operating Staffs DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+
+package "OperatingStaffs" <<aggregate>> {
+  enum StaffStatus {
+    AVAILABLE
+    UNAVAILABLE
+    ASSIGNED
+    TRAINING
+  }
+
+
+  class OperationalWeeklyWindow <<value>> {
+    - monday: TimeRange
+    - tuesday: TimeRange
+    - wednesday: TimeRange
+    - thursday: TimeRange
+    - friday: TimeRange
+    - saturday: TimeRange
+    - sunday: TimeRange
+  }
+
+  class TimeRange <<value>> {
+    - start: Time
+    - end: Time
+  }
+
+  class OperatingStaff <<Aggregate>> <<Root>> {
+    - mecanographicNumber: String
+    - status: StaffStatus
+    - operationalWindow: OperationalWeeklyWindow
+    - qualifications: List<Qualification>
+  }
+    class shortName <<Shared Reference>>
+    class TaxNumber <<Shared Reference>>
+    class Email <<Shared Reference>>
+    class PhoneNumber <<Shared Reference>>
+    
+
+  OperatingStaff --> "0..*" OperationalWeeklyWindow : has
+  OperationalWeeklyWindow --> "0..*" TimeRange : has
+
+
+  OperatingStaff "1" --* "1" StaffStatus
+  OperatingStaff "1" --* "1" shortName
+  OperatingStaff "1" --* "1" TaxNumber
+  OperatingStaff "1" --* "1" Email
+  OperatingStaff "1" --* "1" PhoneNumber
+  
+}
+ 
+ @enduml

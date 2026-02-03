@@ -1,0 +1,60 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "VesselController" as Controller
+participant "VesselService" as Service
+participant "VesselRepository" as Repo
+participant "VesselTypeRepository" as VesselTypeRepo
+
+== Update Vessel ==
+activate Officer
+Officer -> UI : HTTP PUT /vessels/{imo} (VesselDTO)
+activate UI
+
+UI -> Controller : updateVessel(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateVessel(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validateUpdate(dto)\n• required fields\n• vessel type reference\n• IMO immutability
+
+Service -> Repo : findByImo(dto.imoNumber)
+activate Repo
+Repo --> Service : Vessel
+deactivate Repo
+
+Service -> VesselTypeRepo : findByName(dto.vesselTypeName)
+activate VesselTypeRepo
+VesselTypeRepo --> Service : VesselType entity
+deactivate VesselTypeRepo
+
+Service -> Service : update Vessel attributes
+Service -> Service : update associated VesselType
+
+Service -> Repo : save(Vessel)
+activate Repo
+Repo --> Service : Vessel updated
+deactivate Repo
+
+Service --> Controller : success(VesselDTO)
+deactivate Service
+activate Controller
+'HTTP 200 OK - > "A requisição foi bem-sucedida."
+Controller --> UI : HTTP 200 OK (VesselDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success
+deactivate UI
+deactivate Officer
+
+@enduml

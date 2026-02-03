@@ -1,0 +1,56 @@
+﻿@startuml
+title US417 - Update Vessel Visit Execution (VVE)
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA / UI" as UI
+participant "VveController" as Controller
+participant "VveService" as Service
+participant "VveRepository" as Repo
+
+== Update VVE ==
+activate Operator
+Operator -> UI : Edita VVE existente\nPUT /vves/{vveId} (VveUpdateDTO)
+activate UI
+
+UI -> Controller : PUT /api/vves/{vveId}\nupdateVve(vveId, VveUpdateDTO)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateVve(vveId, VveUpdateDTO, currentUserId)
+deactivate Controller
+activate Service
+
+== Validate & Load Existing ==
+Service -> Service : validateUpdate(VveUpdateDTO)\n- campos permitidos\n- formato de datas
+
+Service -> Repo : findById(vveId)
+activate Repo
+Repo --> Service : VesselVisitExecution (existing)
+deactivate Repo
+
+Service -> Service : aplicar alterações permitidas\n(p.ex. corrigir actualArrivalTime,\nactualizar observações, etc.)
+
+== Persist ==
+Service -> Repo : save(VesselVisitExecution)
+activate Repo
+Repo --> Service : VesselVisitExecution (updated)
+deactivate Repo
+
+Service --> Controller : VveDTO (updated)
+deactivate Service
+activate Controller
+
+Controller --> UI : HTTP 200 OK\n(VveDTO)
+deactivate Controller
+activate UI
+
+UI --> Operator : Mostrar mensagem de sucesso\n"VVE atualizada com sucesso"
+deactivate UI
+deactivate Operator
+
+@enduml

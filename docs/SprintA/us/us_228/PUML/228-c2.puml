@@ -1,0 +1,16 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Shipping Agent Representative", "PortUser with SHIPPING AGENT REPRESENTATIVE")
+System_Boundary(system, "Port Management System") {
+    Container(ui, "Visit Notification Management UI", "Web", "Web interface to create/submit Visit Notification")
+    Container(backend, "Visit Notification API", "C# ASP.NET Core", "Exposes REST endpoints for Visit Notification management and enforces business rules")
+    ContainerDb(db, "Visit Notification DB", "PostgreSQL", "Stores VisitNotification records and metadata")
+}
+
+
+' Relations
+operator -> ui : open/create/submit Visit Notification
+ui -> backend : REST calls PUT /api/VisitNotification/{id}, PATCH /api/resource/{id}/status, GET /api/VisitNotification)
+
+@enduml

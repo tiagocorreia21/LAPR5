@@ -1,0 +1,326 @@
+<div class="module-container">
+  <!-- Module Header -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-calendar-check-o"></i> Daily Scheduling & Planning</h2>
+      <p class="subtitle">Schedule and optimize loading/unloading operations</p>
+    </div>
+  </div>
+
+  <!-- Success/Error Messages -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="fa fa-check-circle"></i>
+      {{ successMessage }}
+    </div>
+  }
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="fa fa-exclamation-circle"></i>
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Control Panel -->
+  <div class="control-panel">
+    <div class="control-row">
+      <div class="control-item">
+        <label>Planning Date</label>
+        <input type="date" [(ngModel)]="selectedDate" />
+      </div>
+
+      <div class="control-item">
+        <label>Planning Mode</label>
+        <select [(ngModel)]="planningMode">
+          <option value="heuristic">Heuristic Algorithm (SPT)</option>
+          <option value="optimal">Optimal Algorithm (EAT)</option>
+          <option value="genetic">Genetic Algorithm (Evolutionary)</option>
+        </select>
+      </div>
+
+      <!-- Genetic Algorithm Parameters (shown only when genetic mode is selected) -->
+      @if (planningMode === 'genetic') {
+        <div class="control-item">
+          <label>Generations (Max Iterations)</label>
+          <input type="number" [(ngModel)]="maxIterations" min="10" max="500" />
+        </div>
+
+        <div class="control-item">
+          <label>Time Limit (seconds)</label>
+          <input type="number" [(ngModel)]="timeLimitSeconds" min="5" max="300" />
+        </div>
+      }
+
+      <div class="control-actions">
+        <button class="btn btn-primary" (click)="generateDailyPlan()" [disabled]="loading">
+          <i class="fa" [ngClass]="loading ? 'fa-spinner fa-spin' : 'fa-cogs'"></i>
+          {{ loading ? 'Generating...' : 'Generate Daily Plan' }}
+        </button>
+
+        <button class="btn btn-secondary" (click)="compareSolutions()" [disabled]="loading">
+          <i class="fa fa-balance-scale"></i>
+          Compare Solutions
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Metrics -->
+  <div class="kpi-cards">
+    <div class="kpi-card delay">
+      <div class="kpi-icon">
+        <i class="fa fa-clock-o"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ formatTime(currentPlanMetrics.totalDelay) }}</span>
+        <span class="kpi-label">Total Delay</span>
+      </div>
+    </div>
+
+    <div class="kpi-card operations">
+      <div class="kpi-icon">
+        <i class="fa fa-tasks"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ currentPlanMetrics.operationsCount }}</span>
+        <span class="kpi-label">Operations Scheduled</span>
+      </div>
+    </div>
+
+    <div class="kpi-card resources">
+      <div class="kpi-icon">
+        <i class="fa fa-cubes"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ currentPlanMetrics.resourcesUsed }}</span>
+        <span class="kpi-label">Resources Used</span>
+      </div>
+    </div>
+
+    <div class="kpi-card staff">
+      <div class="kpi-icon">
+        <i class="fa fa-users"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ currentPlanMetrics.staffUsed }}</span>
+        <span class="kpi-label">Staff Assigned</span>
+      </div>
+    </div>
+
+    <div class="kpi-card multi-crane">
+      <div class="kpi-icon">
+        <i class="fa fa-industry"></i>
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-value">{{ currentPlanMetrics.multiCraneOps }}</span>
+        <span class="kpi-label">Multi-Crane Ops</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Grid -->
+  <div class="content-grid">
+
+    <!-- Plan Visualization -->
+    <div class="plan-section">
+      <div class="section-header">
+        <h3>
+          <i class="fa fa-list"></i>
+          Scheduled Tasks
+        </h3>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Vessel / Visit</th>
+              <th>Dock</th>
+              <th>Time Window</th>
+              <th>Resources</th>
+              <th>Staff</th>
+              <th>Multi-Crane</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of scheduledTasks; track task.id) {
+              <tr>
+                <td>
+                  <div class="vessel-info">
+                    <i class="fa fa-ship"></i>
+                    <div>
+                      <div class="vessel-name">{{ task.vesselName }}</div>
+                      <div class="visit-id">{{ task.visitId }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="dock-badge">{{ task.dock }}</span>
+                </td>
+                <td>
+                  <div class="time-window">
+                    <i class="fa fa-clock-o"></i>
+                    {{ task.startTime }} - {{ task.endTime }}
+                  </div>
+                </td>
+                <td>
+                  <div class="resources-list">
+                    @for (res of task.assignedResources; track res) {
+                      <span class="resource-tag">{{ res }}</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="staff-count">
+                    <i class="fa fa-user"></i>
+                    {{ task.assignedStaff }}
+                  </span>
+                </td>
+                <td>
+                  <span class="multi-crane-badge" [class.active]="task.multiCrane">
+                    {{ task.multiCrane ? 'Yes' : 'No' }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusClass(task.status)">
+                    {{ task.status }}
+                  </span>
+                </td>
+              </tr>
+            }
+            @if (scheduledTasks.length === 0) {
+              <tr>
+                <td colspan="7" class="no-data">
+                  <i class="fa fa-inbox"></i>
+                  <p>No tasks scheduled</p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Timeline Placeholder -->
+      <div class="timeline-section">
+        <div class="section-header">
+          <h3>
+            <i class="fa fa-bars"></i>
+            Timeline View (Gantt Placeholder)
+          </h3>
+        </div>
+        <div class="timeline-placeholder">
+          @for (task of scheduledTasks; track task.id; let i = $index) {
+            <div class="timeline-bar" [style.width.%]="30 + (i * 10)">
+              <span>{{ task.vesselName }}</span>
+            </div>
+          }
+          @if (scheduledTasks.length === 0) {
+            <p class="placeholder-text">
+              Timeline visualization will appear here once tasks are scheduled
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Solution Comparison & Messages -->
+    <div class="info-section">
+
+      <!-- Comparison Panel -->
+      @if (showComparison && heuristicPlanMetrics && optimalPlanMetrics) {
+        <div class="comparison-panel">
+          <div class="section-header">
+            <h3>
+              <i class="fa fa-balance-scale"></i>
+              Solution Comparison
+            </h3>
+          </div>
+
+          <div class="comparison-grid">
+            <div class="comparison-card heuristic">
+              <h4>Heuristic Plan</h4>
+              <div class="metric-row">
+                <span class="metric-label">Total Delay:</span>
+                <span class="metric-value">{{ formatTime(heuristicPlanMetrics.totalDelay) }}</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Operations:</span>
+                <span class="metric-value">{{ heuristicPlanMetrics.operationsCount }}</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Multi-Crane Ops:</span>
+                <span class="metric-value">{{ heuristicPlanMetrics.multiCraneOps }}</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Computation Time:</span>
+                <span class="metric-value">{{ heuristicPlanMetrics.computationTime }}ms</span>
+              </div>
+            </div>
+
+            <div class="comparison-card optimal">
+              <h4>Optimal Plan</h4>
+              <div class="metric-row">
+                <span class="metric-label">Total Delay:</span>
+                <span class="metric-value">{{ formatTime(optimalPlanMetrics.totalDelay) }}</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Operations:</span>
+                <span class="metric-value">{{ optimalPlanMetrics.operationsCount }}</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Multi-Crane Ops:</span>
+                <span class="metric-value">{{ optimalPlanMetrics.multiCraneOps }}</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Computation Time:</span>
+                <span class="metric-value">{{ optimalPlanMetrics.computationTime }}ms</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Infeasibility Messages -->
+      <div class="messages-panel">
+        <div class="section-header">
+          <h3>
+            <i class="fa fa-exclamation-triangle"></i>
+            Feasibility Messages
+          </h3>
+        </div>
+
+        <div class="messages-list">
+          @for (msg of infeasibilityMessages; track msg.timestamp) {
+            <div class="message-item" [ngClass]="getSeverityClass(msg.severity)">
+              <div class="message-icon">
+                <i class="fa" [ngClass]="{
+                  'fa-times-circle': msg.severity === 'error',
+                  'fa-exclamation-triangle': msg.severity === 'warning',
+                  'fa-info-circle': msg.severity === 'info'
+                }"></i>
+              </div>
+              <div class="message-content">
+                <div class="message-header">
+                  <span class="message-operation">{{ msg.operation }}</span>
+                  <span class="message-time">{{ msg.timestamp | date:'HH:mm:ss' }}</span>
+                </div>
+                <div class="message-text">{{ msg.message }}</div>
+              </div>
+            </div>
+          }
+
+          @if (infeasibilityMessages.length === 0) {
+            <div class="no-messages">
+              <i class="fa fa-check-circle"></i>
+              <p>No feasibility issues detected</p>
+            </div>
+          }
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,15 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(officer, "Port Authority Officer", "PortUser")
+System_Boundary(system, "Port Management System") {
+    Container(ui, "UI", "Web", "Interface to create/update vessel types")
+    Container(backend, "Backend Application", "C# ASP.NET Core", "Process business rule for vessel types")
+    ContainerDb(db, "Database", "Docker + PostgreSQL", "Persist vessel type data and logs in Docker containers ")
+}
+
+' Relações
+officer -> ui : use to create/update vessel types
+ui -> backend : REST calls (createVesselType/updateVesselType)
+backend -> db : read/write vessel types and audit logs
+@enduml

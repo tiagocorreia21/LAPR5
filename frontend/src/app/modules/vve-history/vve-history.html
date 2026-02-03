@@ -1,0 +1,564 @@
+<div class="module-container">
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-ship"></i> {{ t('vveHistoryManagement') }}</h2>
+      <p class="subtitle">{{ t('searchAndAnalyzeVesselVisitExecutions') }}</p>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-secondary btn-sm" (click)="toggleViewMode()">
+        <i class="fa" [class.fa-table]="viewMode === 'timeline'" [class.fa-calendar-alt]="viewMode === 'table'"></i>
+        {{ viewMode === 'table' ? t('timelineView') : t('tableView') }}
+      </button>
+      <button class="btn btn-primary btn-sm" (click)="exportToCSV()" [disabled]="filteredVves.length === 0">
+        <i class="fa fa-download"></i> {{ t('exportCSV') }}
+      </button>
+      <button class="btn btn-success btn-sm" (click)="openCreateVVEPanel()">
+        <i class="fa fa-plus"></i> Add new VVE
+      </button>
+    </div>
+  </div>
+
+  <!-- Advanced Filters -->
+  <div class="filters-section">
+    <h3><i class="fa fa-filter"></i> {{ t('filters') }}</h3>
+    <div class="filters-grid">
+      <div class="filter-group">
+        <label for="dateFrom">{{ t('dateFrom') }}</label>
+        <input type="date" id="dateFrom" [(ngModel)]="dateFrom" (change)="applyFilters()">
+      </div>
+
+      <div class="filter-group">
+        <label for="dateTo">{{ t('dateTo') }}</label>
+        <input type="date" id="dateTo" [(ngModel)]="dateTo" (change)="applyFilters()">
+      </div>
+
+      <div class="filter-group">
+        <label for="vessel">{{ t('vessel') }}</label>
+        <input type="text" id="vessel" [(ngModel)]="vesselFilter" (input)="applyFilters()" [placeholder]="t('filterByVessel')">
+      </div>
+
+      <div class="filter-group">
+        <label for="status">{{ t('status') }}</label>
+        <select id="status" [(ngModel)]="statusFilter" (change)="applyFilters()">
+          <option value="">{{ t('allStatuses') }}</option>
+          <option value="PENDING">{{ t('pending') }}</option>
+          <option value="IN_PROGRESS">{{ t('inProgress') }}</option>
+          <option value="COMPLETED">{{ t('completed') }}</option>
+          <option value="CANCELLED">{{ t('cancelled') }}</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button class="btn btn-secondary btn-sm" (click)="clearFilters()">
+          <i class="fa fa-times"></i> {{ t('clearFilters') }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <app-search-bar
+    [filters]="searchFilters"
+    (searchChange)="onSearchChange($event)">
+  </app-search-bar>
+
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-state">
+      <i class="fa fa-spinner fa-spin"></i>
+      <p>{{ t('loadingVVEs') }}</p>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!isLoading && filteredVves.length === 0) {
+    <div class="empty-state">
+      <i class="fa fa-ship"></i>
+      <p>{{ t('noVVEsFound') }}</p>
+      <p class="hint">{{ t('tryAdjustingFilters') }}</p>
+    </div>
+  }
+
+  <!-- Table View -->
+  @if (!isLoading && filteredVves.length > 0 && viewMode === 'table') {
+    <div class="table-container">
+      <div class="results-count">
+        <i class="fa fa-info-circle"></i>
+        {{ t('showing') }} <strong>{{ filteredVves.length }}</strong> {{ t('results') }}
+      </div>
+
+      <div class="table-responsive">
+        <table class="vve-table">
+          <thead>
+            <tr>
+              <th>{{ t('identifier') }}</th>
+              <th>{{ t('vessel') }}</th>
+              <th>{{ t('status') }}</th>
+              <th>{{ t('actualArrival') }}</th>
+              <th>{{ t('actualDeparture') }}</th>
+              <th>{{ t('turnaroundTime') }}</th>
+              <th>{{ t('berthOccupancy') }}</th>
+              <th>{{ t('waitingTime') }}</th>
+              <th>{{ t('arrivalDelay') }}</th>
+              <th>{{ t('departureDelay') }}</th>
+              <th>{{ t('operationDelays') }}</th>
+              <th>{{ t('efficiency') }}</th>
+              @if (canEditBerthing()) {
+                <th>{{ t('actions') }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (vve of filteredVves; track vve.identifier) {
+              <!-- Normal Row Display -->
+              @if (editingVveIdentifier !== vve.identifier) {
+                <tr class="vve-row">
+                  <td class="identifier">
+                    <i class="fa fa-anchor"></i>
+                    {{ vve.identifier }}
+                    @if (vve.warnings && vve.warnings.length > 0) {
+                      <div class="warning-badges">
+                        @for (warning of vve.warnings; track warning) {
+                          <span class="warning-badge" [ngClass]="getWarningClass(warning)" [title]="warning">
+                            <i class="fa fa-exclamation-triangle"></i> Warning
+                          </span>
+                        }
+                      </div>
+                    }
+                  </td>
+                  <td class="vessel">{{ vve.vvnId }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="getStatusClass(vve.status)">
+                      {{ vve.status || 'N/A' }}
+                    </span>
+                  </td>
+                  <td class="date">{{ formatDate(vve.actualArrival) }}</td>
+                  <td class="date">{{ formatDate(vve.actualDeparture) }}</td>
+                  <td class="metric">
+                    <i class="fa fa-clock"></i>
+                    {{ formatDuration(vve.totalTurnaroundTime) }}
+                  </td>
+                  <td class="metric">
+                    <i class="fa fa-anchor"></i>
+                    {{ formatDuration(vve.berthOccupancyTime) }}
+                  </td>
+                  <td class="metric">
+                    <i class="fa fa-hourglass-half"></i>
+                    {{ formatDuration(vve.waitingTimeForBerthing) }}
+                  </td>
+                  <td class="delay" [ngClass]="getDelayClass(vve.arrivalDelay)">
+                    {{ formatDuration(vve.arrivalDelay) }}
+                  </td>
+                  <td class="delay" [ngClass]="getDelayClass(vve.departureDelay)">
+                    {{ formatDuration(vve.departureDelay) }}
+                  </td>
+                  <td class="delay" [ngClass]="getDelayClass(vve.operationDelays)">
+                    {{ formatDuration(vve.operationDelays) }}
+                  </td>
+                  <td class="efficiency">
+                    <div class="efficiency-bar">
+                      <div class="efficiency-fill"
+                           [style.width.%]="calculateEfficiency(vve)"
+                           [style.background-color]="getEfficiencyColor(calculateEfficiency(vve))">
+                      </div>
+                      <span class="efficiency-value">{{ calculateEfficiency(vve).toFixed(0) }}%</span>
+                    </div>
+                  </td>
+                  @if (canEditBerthing()) {
+                    <td class="action-buttons">
+                      @if (canEditVve(vve)) {
+                        <button 
+                          class="btn-icon btn-edit" 
+                          (click)="startEditBerthing(vve)" 
+                          title="Edit Berthing Information">
+                          <i class="fa fa-edit"></i>
+                        </button>
+                      } @else {
+                        <button 
+                          class="btn-icon btn-disabled" 
+                          disabled 
+                          title="Can only edit IN_PROGRESS status">
+                          <i class="fa fa-lock"></i>
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+              
+              <!-- Inline Edit Row (US 4.1.8) -->
+              @if (editingVveIdentifier === vve.identifier) {
+                <tr class="vve-row editing">
+                  <td colspan="13" class="edit-row">
+                    <div class="edit-form">
+                      <h4>
+                        <i class="fa fa-edit"></i> Edit Berthing Information - {{ vve.identifier }}
+                      </h4>
+                      
+                      <div class="form-grid">
+                        <div class="form-group">
+                          <label for="editBerthTime">Actual Berth Time *</label>
+                          <input 
+                            type="datetime-local" 
+                            id="editBerthTime"
+                            [(ngModel)]="editingBerthTime" 
+                            [disabled]="isSavingBerthing" />
+                          <small>Time when vessel actually berthed</small>
+                        </div>
+                        
+                        <div class="form-group">
+                          <label for="editDockId">Actual Dock ID *</label>
+                          
+                          @if (docksLoading) {
+                            <div class="loading-docks">
+                              <i class="fa fa-spinner fa-spin"></i> Loading docks...
+                            </div>
+                          }
+                          
+                          @if (!docksLoading && docks.length > 0) {
+                            <select 
+                              id="editDockId"
+                              [(ngModel)]="editingDockId"
+                              [disabled]="isSavingBerthing"
+                              class="dock-select">
+                              <option value="">-- Select a dock --</option>
+                              @for (dock of docks; track dock.id) {
+                                <option [value]="dock.id">{{ getDockLabel(dock) }}</option>
+                              }
+                            </select>
+                            <small>Select the dock where vessel actually berthed</small>
+                          }
+                          
+                          @if (!docksLoading && docks.length === 0) {
+                            <input 
+                              type="text" 
+                              id="editDockId"
+                              [(ngModel)]="editingDockId" 
+                              placeholder="Enter dock ID (e.g., 641462ea-...)"
+                              [disabled]="isSavingBerthing" />
+                            <small class="text-warning">
+                              @if (docksError) {
+                                <i class="fa fa-exclamation-triangle"></i> {{ docksError }}
+                              } @else {
+                                Enter dock ID manually
+                              }
+                            </small>
+                          }
+                        </div>
+                      </div>
+                      
+                      @if (berthingError) {
+                        <div class="alert alert-error">
+                          <i class="fa fa-exclamation-circle"></i>
+                          {{ berthingError }}
+                        </div>
+                      }
+                      
+                      @if (berthingWarnings.length > 0) {
+                        <div class="alert alert-warning">
+                          <i class="fa fa-exclamation-triangle"></i>
+                          <strong>Warnings:</strong>
+                          <ul>
+                            @for (warning of berthingWarnings; track warning) {
+                              <li>{{ warning }}</li>
+                            }
+                          </ul>
+                        </div>
+                      }
+                      
+                      <div class="form-actions">
+                        <button 
+                          class="btn btn-success" 
+                          (click)="saveBerthing(vve)" 
+                          [disabled]="isSavingBerthing">
+                          <i class="fa" [class.fa-spinner]="isSavingBerthing" [class.fa-spin]="isSavingBerthing" [class.fa-save]="!isSavingBerthing"></i>
+                          {{ isSavingBerthing ? 'Saving...' : 'Save' }}
+                        </button>
+                        <button 
+                          class="btn btn-secondary" 
+                          (click)="cancelEditBerthing()" 
+                          [disabled]="isSavingBerthing">
+                          <i class="fa fa-times"></i> Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- Timeline View -->
+  @if (!isLoading && filteredVves.length > 0 && viewMode === 'timeline') {
+    <div class="timeline-container">
+      <div class="results-count">
+        <i class="fa fa-info-circle"></i>
+        {{ t('showing') }} <strong>{{ filteredVves.length }}</strong> {{ t('results') }}
+      </div>
+
+      <div class="timeline">
+        @for (vve of filteredVves; track vve.identifier) {
+          <div class="timeline-item">
+            <div class="timeline-marker">
+              <i class="fa fa-ship"></i>
+            </div>
+
+            <div class="timeline-content">
+              <div class="timeline-header">
+                <h3>
+                  <i class="fa fa-anchor"></i>
+                  {{ vve.identifier }}
+                </h3>
+                <span class="status-badge" [ngClass]="getStatusClass(vve.status)">
+                  {{ vve.status || 'N/A' }}
+                </span>
+              </div>
+
+              <div class="timeline-info">
+                <div class="info-item">
+                  <label>{{ t('vessel') }}:</label>
+                  <span>{{ vve.vvnId }}</span>
+                </div>
+
+                <div class="info-item">
+                  <label>{{ t('actualArrival') }}:</label>
+                  <span>{{ formatDate(vve.actualArrival) }}</span>
+                </div>
+
+                <div class="info-item">
+                  <label>{{ t('actualDeparture') }}:</label>
+                  <span>{{ formatDate(vve.actualDeparture) }}</span>
+                </div>
+              </div>
+
+              <div class="timeline-metrics">
+                <div class="metric-card">
+                  <i class="fa fa-clock"></i>
+                  <span class="metric-label">{{ t('turnaroundTime') }}</span>
+                  <span class="metric-value">{{ formatDuration(vve.totalTurnaroundTime) }}</span>
+                </div>
+
+                <div class="metric-card">
+                  <i class="fa fa-anchor"></i>
+                  <span class="metric-label">{{ t('berthOccupancy') }}</span>
+                  <span class="metric-value">{{ formatDuration(vve.berthOccupancyTime) }}</span>
+                </div>
+
+                <div class="metric-card">
+                  <i class="fa fa-hourglass-half"></i>
+                  <span class="metric-label">{{ t('waitingTime') }}</span>
+                  <span class="metric-value">{{ formatDuration(vve.waitingTimeForBerthing) }}</span>
+                </div>
+
+                <div class="metric-card" [ngClass]="getDelayClass(vve.arrivalDelay)">
+                  <i class="fa fa-sign-in-alt"></i>
+                  <span class="metric-label">{{ t('arrivalDelay') }}</span>
+                  <span class="metric-value">{{ formatDuration(vve.arrivalDelay) }}</span>
+                </div>
+
+                <div class="metric-card" [ngClass]="getDelayClass(vve.departureDelay)">
+                  <i class="fa fa-sign-out-alt"></i>
+                  <span class="metric-label">{{ t('departureDelay') }}</span>
+                  <span class="metric-value">{{ formatDuration(vve.departureDelay) }}</span>
+                </div>
+
+                <div class="metric-card" [ngClass]="getDelayClass(vve.operationDelays)">
+                  <i class="fa fa-cogs"></i>
+                  <span class="metric-label">{{ t('operationDelays') }}</span>
+                  <span class="metric-value">{{ formatDuration(vve.operationDelays) }}</span>
+                </div>
+              </div>
+
+              <div class="timeline-efficiency">
+                <label>{{ t('efficiency') }}:</label>
+                <div class="efficiency-bar-large">
+                  <div class="efficiency-fill"
+                       [style.width.%]="calculateEfficiency(vve)"
+                       [style.background-color]="getEfficiencyColor(calculateEfficiency(vve))">
+                  </div>
+                  <span class="efficiency-value">{{ calculateEfficiency(vve).toFixed(1) }}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Create VVE Panel -->
+  @if (showCreatePanel) {
+    <div class="create-panel-overlay" (click)="closeCreateVVEPanel()">
+      <div class="create-panel" (click)="$event.stopPropagation()">
+        <div class="panel-header">
+          <h3><i class="fa fa-plus-circle"></i> Add new VVE</h3>
+          <button class="btn-close" (click)="closeCreateVVEPanel()">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+
+        <div class="panel-body">
+          <p class="info-text">
+            <i class="fa fa-info-circle"></i> The ID will be generated automatically by the system
+          </p>
+
+          <form class="vve-form">
+            <div class="form-group">
+              <label for="vvnId">Vessel Visit Notification *</label>
+              <select
+                id="vvnId"
+                [(ngModel)]="newVVE.vvnId"
+                name="vvnId"
+                (change)="onVVNSelected()"
+                required>
+                <option value="">-- Select a VVN (IN_PROGRESS/APPROVED only) --</option>
+                <option *ngFor="let vvn of availableVVNs" [value]="vvn.id">
+                  {{ vvn.displayText }}
+                </option>
+              </select>
+              <small>Only VVNs with status IN_PROGRESS or APPROVED are shown</small>
+            </div>
+
+            @if (selectedVVN) {
+              <div class="selected-vvn-info">
+                <h4><i class="fa fa-info-circle"></i> Selected VVN Details:</h4>
+                <div class="info-row">
+                  <strong>Vessel:</strong> {{ selectedVVN.vesselName }}
+                </div>
+                <div class="info-row">
+                  <strong>Entry Date:</strong> {{ formatDate(selectedVVN.entryDate) }}
+                </div>
+                @if (selectedVVN.fullData.captainName) {
+                  <div class="info-row">
+                    <strong>Captain:</strong> {{ selectedVVN.fullData.captainName }}
+                  </div>
+                }
+                @if (selectedVVN.fullData.crewCount) {
+                  <div class="info-row">
+                    <strong>Crew:</strong> {{ selectedVVN.fullData.crewCount }} members
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="form-group">
+              <label for="creatorUserId">Creator User ID *</label>
+              <input
+                type="text"
+                id="creatorUserId"
+                [(ngModel)]="newVVE.creatorUserId"
+                name="creatorUserId"
+                placeholder="e.g., USER-001"
+                required>
+              <small>User who creates this execution</small>
+            </div>
+
+            <div class="form-group">
+              <label for="operationPlanIdentifier">Operation Plan Identifier</label>
+              <input
+                type="text"
+                id="operationPlanIdentifier"
+                [(ngModel)]="newVVE.operationPlanIdentifier"
+                name="operationPlanIdentifier"
+                placeholder="(optional)">
+            </div>
+
+            <div class="form-group">
+              <label for="actualArrival">Actual Arrival</label>
+              <input
+                type="datetime-local"
+                id="actualArrival"
+                [(ngModel)]="newVVE.actualArrival"
+                name="actualArrival">
+              <small>Leave empty to use current time</small>
+            </div>
+
+            <div class="form-group">
+              <label for="actualBerth">Actual Berth</label>
+              <input
+                type="datetime-local"
+                id="actualBerth"
+                [(ngModel)]="newVVE.actualBerth"
+                name="actualBerth">
+            </div>
+
+            <div class="form-group">
+              <label for="actualUnberth">Actual Unberth</label>
+              <input
+                type="datetime-local"
+                id="actualUnberth"
+                [(ngModel)]="newVVE.actualUnberth"
+                name="actualUnberth">
+            </div>
+
+            <div class="form-group">
+              <label for="actualDeparture">Actual Departure</label>
+              <input
+                type="datetime-local"
+                id="actualDeparture"
+                [(ngModel)]="newVVE.actualDeparture"
+                name="actualDeparture">
+            </div>
+
+            <div class="form-group">
+              <label for="status">Status</label>
+              <select
+                id="status"
+                [(ngModel)]="newVVE.status"
+                name="status">
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="COMPLETED">Completed</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
+            </div>
+
+            <div class="form-group full-width">
+              <label for="complementaryTasks">Complementary Tasks</label>
+              <select
+                id="complementaryTasks"
+                [(ngModel)]="selectedComplementaryTasks"
+                name="complementaryTasks"
+                multiple
+                size="5">
+                <option *ngFor="let task of availableComplementaryTasks" [value]="task.identifier">
+                  {{ task.identifier }} - {{ task.categoryName }}
+                </option>
+              </select>
+              <small>Hold Ctrl/Cmd to select multiple tasks (optional)</small>
+            </div>
+          </form>
+
+          @if (createError) {
+            <div class="alert alert-error">
+              <i class="fa fa-exclamation-circle"></i>
+              {{ createError }}
+            </div>
+          }
+
+          @if (createSuccess) {
+            <div class="alert alert-success">
+              <i class="fa fa-check-circle"></i>
+              VVE created successfully!
+            </div>
+          }
+        </div>
+
+        <div class="panel-footer">
+          <button class="btn btn-secondary" (click)="closeCreateVVEPanel()" [disabled]="isCreating">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+          <button class="btn btn-success" (click)="createVVE()" [disabled]="isCreating || !isFormValid()">
+            <i class="fa" [class.fa-spinner]="isCreating" [class.fa-spin]="isCreating" [class.fa-check]="!isCreating"></i>
+            {{ isCreating ? 'Creating...' : 'Create VVE' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

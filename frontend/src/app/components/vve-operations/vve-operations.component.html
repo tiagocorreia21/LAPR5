@@ -1,0 +1,443 @@
+﻿<div class="module-container">
+
+  <!-- HEADER -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-cogs"></i> VVE Operations Management</h2>
+      <p class="subtitle">Update execution progress and performance for in-progress vessel visits</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="showInitialize()">
+        <i class="fa fa-rocket"></i> Initialize Operations
+      </button>
+      <button class="btn btn-primary" (click)="showUpdate()">
+        <i class="fa fa-edit"></i> Update Operations
+      </button>
+    </div>
+  </div>
+
+  <!-- INITIALIZE FORM -->
+  @if (currentView === 'initialize') {
+    <div class="create-form">
+      <h3>Initialize Operations from Plan</h3>
+
+      @if (initializeStep === 1) {
+        <form (ngSubmit)="loadVveForInitialize()">
+          <div class="form-group">
+            <label>VVE Identifier *</label>
+            <input
+              type="text"
+              [(ngModel)]="initializeIdentifier"
+              name="initIdentifier"
+              placeholder="e.g., VVE-2025-007"
+              required />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="loading">
+              <i class="fa fa-search"></i> {{ loading ? 'Loading...' : 'Load VVE' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="backToMenu()">
+              <i class="fa fa-times"></i> Cancel
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (initializeStep === 2 && selectedVve) {
+        <div class="vve-details">
+          <div class="details-grid">
+            <div class="detail-item">
+              <label>Identifier:</label>
+              <span>{{ selectedVve.identifier }}</span>
+            </div>
+            <div class="detail-item">
+              <label>VVN ID:</label>
+              <span>{{ selectedVve.vvnId }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Operation Plan:</label>
+              <span>{{ selectedVve.operationPlanIdentifier }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Status:</label>
+              <span class="status-badge" [ngClass]="getStatusClass(selectedVve.status)">
+                {{ selectedVve.status }}
+              </span>
+            </div>
+          </div>
+
+          <div class="warning-message">
+            <i class="fa fa-exclamation-triangle"></i>
+            <p>This will create executed operation entries based on the planned operations from the operation plan.</p>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" (click)="submitInitialize()" [disabled]="submitting">
+              <i class="fa fa-rocket"></i> {{ submitting ? 'Initializing...' : 'Initialize Operations' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="cancelInitialize()">
+              <i class="fa fa-times"></i> Cancel
+            </button>
+          </div>
+        </div>
+
+        @if (operations.length > 0) {
+          <div class="success-message">
+            <i class="fa fa-check-circle"></i>
+            <p>Successfully initialized {{ operations.length }} operation(s)</p>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- UPDATE FORM -->
+  @if (currentView === 'update') {
+    <div class="create-form">
+      <h3>Update Operation Progress</h3>
+
+      @if (updateStep === 1) {
+        <form (ngSubmit)="loadVveForUpdate()">
+          <div class="form-group">
+            <label>VVE Identifier *</label>
+            <input
+              type="text"
+              [(ngModel)]="updateIdentifier"
+              name="updateIdentifier"
+              placeholder="e.g., VVE-2025-007"
+              required />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="loading">
+              <i class="fa fa-search"></i> {{ loading ? 'Loading...' : 'Load Operations' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="backToMenu()">
+              <i class="fa fa-times"></i> Cancel
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (updateStep === 2 && selectedVve) {
+        <div class="operator-info">
+          <div class="form-group">
+            <label>Operator ID *</label>
+            <input
+              type="text"
+              [(ngModel)]="operatorId"
+              name="operatorId"
+              placeholder="Enter your operator ID"
+              required />
+          </div>
+        </div>
+
+        @if (operations.length > 0) {
+          <div class="operations-list">
+            @for (op of operations; track op.sequenceNumber) {
+              <div class="operation-card"
+                   [class]="getStatusClass(op.status)"
+                   [class.edited]="editingOperations.has(op.sequenceNumber)">
+
+                <div class="card-header">
+                  <div class="operation-icon">
+                    <i class="fa fa-tasks"></i>
+                  </div>
+                  <div class="operation-info">
+                    <h4>
+                      #{{ op.sequenceNumber }} - {{ op.taskType }}
+                      @if (editingOperations.has(op.sequenceNumber)) {
+                        <span class="edited-badge"><i class="fa fa-pencil"></i> Modified</span>
+                      }
+                    </h4>
+                    <span class="status-badge" [ngClass]="getStatusClass(op.status)">
+                      {{ op.status }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="card-body">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label>Status</label>
+                      <select
+                        [(ngModel)]="op.status"
+                        (change)="updateOperationStatus(op, op.status)"
+                        [name]="'status-' + op.sequenceNumber">
+                        <option value="PENDING">Pending</option>
+                        <option value="STARTED">Started</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="DELAYED">Delayed</option>
+                        <option value="CANCELLED">Cancelled</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label>Actual Start Time</label>
+                      <input
+                        type="datetime-local"
+                        [(ngModel)]="op.actualStart"
+                        (change)="markAsEdited(op.sequenceNumber)"
+                        [name]="'start-' + op.sequenceNumber" />
+                    </div>
+
+                    <div class="form-group">
+                      <label>Actual End Time</label>
+                      <input
+                        type="datetime-local"
+                        [(ngModel)]="op.actualEnd"
+                        (change)="markAsEdited(op.sequenceNumber)"
+                        [name]="'end-' + op.sequenceNumber" />
+                    </div>
+                  </div>
+
+                  <div class="time-comparison">
+                    <div class="time-item">
+                      <i class="fa fa-clock"></i>
+                      <span>Planned: {{ formatDate(op.plannedStart) }} - {{ formatDate(op.plannedEnd) }}</span>
+                    </div>
+                  </div>
+
+                  <div class="form-group full-width">
+                    <label>Notes</label>
+                    <textarea
+                      [(ngModel)]="op.notes"
+                      (change)="markAsEdited(op.sequenceNumber)"
+                      [name]="'notes-' + op.sequenceNumber"
+                      placeholder="Add notes about delays, issues, or observations..."
+                      rows="2"></textarea>
+                  </div>
+
+                  <div class="resources-section">
+                    <div class="resources-header">
+                      <label>Resources Used</label>
+                    </div>
+
+                    <!-- Cranes -->
+                    <div class="resource-group">
+                      <label class="resource-label">Cranes</label>
+                      <div class="resource-selection">
+                        <select #craneSelect class="resource-select">
+                          <option value="">Select a crane...</option>
+                          @for (crane of cranes; track crane.id) {
+                            <option [value]="crane.id">{{ crane.id }} - {{ crane.description }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-secondary"
+                          (click)="addCraneResource(op, craneSelect.value); craneSelect.value = ''">
+                          <i class="fa fa-plus"></i> Add
+                        </button>
+                      </div>
+
+                      @if (op.actualResources?.craneIds && op.actualResources.craneIds.length > 0) {
+                        <div class="resources-list">
+                          @for (craneId of op.actualResources.craneIds; track $index; let i = $index) {
+                            <div class="resource-tag">
+                              <span>{{ getCraneName(craneId) }}</span>
+                              <button
+                                type="button"
+                                class="remove-btn"
+                                (click)="removeCraneResource(op, i)">
+                                <i class="fa fa-times"></i>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    <!-- Trucks -->
+                    <div class="resource-group">
+                      <label class="resource-label">Trucks</label>
+                      <div class="resource-selection">
+                        <select #truckSelect class="resource-select">
+                          <option value="">Select a truck...</option>
+                          @for (truck of trucks; track truck.id) {
+                            <option [value]="truck.id">{{ truck.id }} - {{ truck.description }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-secondary"
+                          (click)="addTruckResource(op, truckSelect.value); truckSelect.value = ''">
+                          <i class="fa fa-plus"></i> Add
+                        </button>
+                      </div>
+
+                      @if (op.actualResources?.truckIds && op.actualResources.truckIds.length > 0) {
+                        <div class="resources-list">
+                          @for (truckId of op.actualResources.truckIds; track $index; let i = $index) {
+                            <div class="resource-tag">
+                              <span>{{ getTruckName(truckId) }}</span>
+                              <button
+                                type="button"
+                                class="remove-btn"
+                                (click)="removeTruckResource(op, i)">
+                                <i class="fa fa-times"></i>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    @if (!op.actualResources?.craneIds?.length && !op.actualResources?.truckIds?.length) {
+                      <p class="no-resources">No resources assigned yet</p>
+                    }
+                  </div>
+                </div>
+
+              </div>
+            }
+          </div>
+
+          @if (hasUnsavedChanges) {
+            <div class="form-actions sticky">
+              <div class="changes-indicator">
+                <i class="fa fa-exclamation-circle"></i>
+                <span>{{ editingOperations.size }} operation(s) modified</span>
+              </div>
+              <button type="button" class="btn btn-primary" (click)="submitUpdate()" [disabled]="submitting">
+                <i class="fa fa-save"></i> {{ submitting ? 'Saving...' : 'Save All Updates' }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="cancelUpdate()" [disabled]="submitting">
+                <i class="fa fa-times"></i> Cancel
+              </button>
+            </div>
+          }
+        } @else {
+          <div class="empty-state">
+            <p>No operations found. Please initialize operations first.</p>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- LIST VIEW -->
+  @if (currentView === 'list') {
+    <div class="vves-list">
+
+      @if (loading) {
+        <div class="loading-state">
+          <p>Loading vessel visit executions...</p>
+        </div>
+      }
+
+      @if (!loading && vveList.length === 0) {
+        <div class="empty-state">
+          <p>No in-progress VVEs with operation plans found.</p>
+        </div>
+      }
+
+      @if (!loading && vveList.length > 0) {
+        <div class="vves-grid">
+          @for (vve of vveList; track vve.identifier) {
+            <div class="vve-card">
+
+              <div class="card-header">
+                <div class="vve-icon">
+                  <i class="fa fa-ship"></i>
+                </div>
+                <div class="vve-info">
+                  <h3>{{ vve.identifier }}</h3>
+                  <span class="status-badge" [ngClass]="getStatusClass(vve.status)">
+                    {{ vve.status }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <div class="vve-details">
+                  <div class="detail-item">
+                    <i class="fa fa-anchor"></i>
+                    <span>VVN: {{ vve.vvnId }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <i class="fa fa-list-alt"></i>
+                    <span>Plan: {{ vve.operationPlanIdentifier || 'None' }}</span>
+                  </div>
+                  <div class="detail-item">
+                    <i class="fa fa-tasks"></i>
+                    <span>Operations: {{ vve.executedOperations?.length || 0 }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-edit" (click)="viewOperations(vve)">
+                  <i class="fa fa-eye"></i> View Details
+                </button>
+              </div>
+
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- SUCCESS/ERROR MESSAGES -->
+  @if (successMessage) {
+    <div class="alert alert-success">
+      <i class="fa fa-check-circle"></i>
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-error">
+      <i class="fa fa-exclamation-circle"></i>
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- DETAILS MODAL -->
+  @if (selectedVve && currentView === 'list' && operations.length > 0) {
+    <div class="modal-overlay" (click)="closeDetails()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Operations for {{ selectedVve.identifier }}</h3>
+          <button class="close-btn" (click)="closeDetails()">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="operations-list">
+            @for (op of operations; track op.sequenceNumber) {
+              <div class="operation-summary">
+                <div class="operation-header">
+                  <span class="operation-id">#{{ op.sequenceNumber }} - {{ op.taskType }}</span>
+                  <span class="status-badge" [ngClass]="getStatusClass(op.status)">
+                    {{ op.status }}
+                  </span>
+                </div>
+                <div class="operation-times">
+                  <div class="time-info">
+                    <label>Planned:</label>
+                    <span>{{ formatDate(op.plannedStart) }}</span>
+                  </div>
+                  <div class="time-info">
+                    <label>Actual:</label>
+                    <span>{{ formatDate(op.actualStart) }}</span>
+                  </div>
+                </div>
+                @if (op.notes) {
+                  <div class="operation-notes">
+                    <label>Notes:</label>
+                    <p>{{ op.notes }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+</div>
+

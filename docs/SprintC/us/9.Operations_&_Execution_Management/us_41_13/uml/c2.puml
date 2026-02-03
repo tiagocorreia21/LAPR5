@@ -1,0 +1,19 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "Manages incidents affecting operations")
+
+System_Boundary(system, "Port Management System") {
+    Container(spa, "SPA", "Angular", "User interface for incident management")
+    Container(api, "OEM API", "Node.js + Express", "REST API for operations execution management")
+    ContainerDb(mongodb, "Database", "MongoDB", "Stores incidents, incident types, and VVE associations")
+}
+
+
+' Relationships
+Rel(operator, spa, "Creates/manages incidents", "HTTPS")
+Rel(operator, spa, "Filters and views incidents", "HTTPS")
+Rel(spa, api, "CRUD operations on incidents", "REST/JSON")
+Rel(api, mongodb, "Reads/writes incident data", "MongoDB Protocol")
+
+@enduml

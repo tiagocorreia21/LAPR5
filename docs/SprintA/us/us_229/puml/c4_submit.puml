@@ -1,0 +1,51 @@
+@startuml
+skinparam participant {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+}
+
+actor "Shipping Agent Representative" as Rep
+participant "UI" as UI
+participant "VesselVisitController" as Controller
+participant "VesselVisitService" as Service
+participant "VesselVisitNotificationRepository" as Repo
+
+== Submit Notification (Change status to SUBMITTED) ==
+
+activate Rep
+Rep -> UI : HTTP PUT /vessel-visits/{id}/submit
+activate UI
+
+UI -> Controller : submitVesselVisit(id)
+deactivate UI
+activate Controller
+
+Controller -> Service : submit(id)
+deactivate Controller
+activate Service
+
+Service -> Repo : findById(id)
+activate Repo
+Repo --> Service : vesselVisit
+deactivate Repo
+
+Service -> Service : validateCompleteness()
+Service -> Service : changeStatus(IN_PROGRESS -> SUBMITTED)
+
+Service -> Repo : save(vesselVisit)
+activate Repo
+Repo --> Service : vesselVisitSubmitted
+deactivate Repo
+
+Service --> Controller : success(vesselVisitDTO)
+deactivate Service
+activate Controller
+
+Controller --> UI : HTTP 200 OK (vesselVisitDTO)
+deactivate Controller
+activate UI
+UI --> Rep : success
+deactivate UI
+deactivate Rep
+
+@enduml

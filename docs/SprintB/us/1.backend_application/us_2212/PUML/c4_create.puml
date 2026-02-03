@@ -1,0 +1,60 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "UI" as UI
+participant "ResouceController" as Controller
+participant "ResourceService" as Service
+participant "ResourceRepository" as Repo
+
+== Create Resource ==
+activate Operator
+Operator -> UI : HTTP Request /Resource (ResourceDTO)
+activate UI
+
+UI -> Controller : createResource(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : createResource(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validate(dto)\n• resorcesId \n • description \n• OperacionalCapacity \n• ResourceStatus
+
+Service -> Repo : existsByID(dto.ID)
+activate Repo
+Repo --> Service : false
+deactivate Repo
+
+Service -> Service : map DTO to Resource entity
+
+Service -> Repo : save(Resource)
+activate Repo
+Repo --> Service : Resource saved
+deactivate Repo
+
+Service -> Service : associate ResourceType
+
+Service -> Repo : saveAll(Resource.ResourceType)
+activate Repo
+Repo --> Service : saved
+deactivate Repo
+
+Service --> Controller : success(ResourceDTO)
+deactivate Service
+activate Controller
+'HTTP 201 CREATED - > “O recurso foi criado com sucesso.”
+Controller --> UI : HTTP 201 Created (ResourceDTO)
+deactivate Controller
+activate UI
+UI --> Operator : sucess 
+deactivate UI
+deactivate Operator
+
+@enduml

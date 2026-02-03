@@ -1,0 +1,476 @@
+﻿<div class="module-container">
+
+  <!-- HEADER -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-warning"></i> Incident Management</h2>
+      <p class="subtitle">Track and manage operational incidents</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm; showCreateForm && loadNextIdentifier()">
+      <i class="fa fa-plus"></i> {{ t('reportNewIncident') }}
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'identifier'"
+    (searchChange)="onSearchChange($event)">
+  </app-search-bar>
+
+  <!-- QUICK FILTERS -->
+  <div class="quick-filters">
+    <button class="filter-btn" (click)="loadIncidents()">
+      <i class="fa fa-list"></i> All Incidents
+    </button>
+    <button class="filter-btn active-filter" (click)="loadActiveIncidents()">
+      <i class="fa fa-exclamation-circle"></i> Active Only
+    </button>
+    <button class="filter-btn resolved-filter" (click)="loadResolvedIncidents()">
+      <i class="fa fa-check-circle"></i> Resolved Only
+    </button>
+  </div>
+
+  <!-- CREATE FORM -->
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>{{ t('reportNewIncident') }}</h3>
+
+      <form (ngSubmit)="createIncident()">
+        <div class="form-grid">
+
+          <!-- Identifier -->
+          <div class="form-group">
+            <label>{{ t('code') }} *</label>
+            <input type="text" [(ngModel)]="newIncident.identifier" name="createIdentifier" required placeholder="Auto-generated..." readonly />
+          </div>
+
+          <!-- Incident Type -->
+          <div class="form-group">
+            <label>Incident Type *</label>
+            <select [(ngModel)]="newIncident.incidentTypeId" name="createIncidentTypeId" required>
+              <option value="">{{ t('selectIncidentType') }}</option>
+              @for (type of incidentTypes; track type.id) {
+                <option [value]="type.id">{{ type.name }} ({{ type.code }})</option>
+              }
+            </select>
+          </div>
+
+          <!-- Severity -->
+          <div class="form-group">
+            <label>{{ t('severity') }} *</label>
+            <select [(ngModel)]="newIncident.severity" name="createSeverity" required>
+              <option value="">{{ t('selectSeverity') }}</option>
+              @for (s of severityTypes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Status -->
+          <div class="form-group">
+            <label>{{ t('status') }} *</label>
+            <select [(ngModel)]="newIncident.status" name="createStatus" required>
+              <option value="">{{ t('selectStatus') }}</option>
+              @for (s of statusTypes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Start Time -->
+          <div class="form-group">
+            <label>Start Time *</label>
+            <input type="datetime-local" [(ngModel)]="newIncident.startTime" name="createStartTime" required />
+          </div>
+
+          <!-- End Time -->
+          <div class="form-group">
+            <label>End Time (Optional)</label>
+            <input type="datetime-local" [(ngModel)]="newIncident.endTime" name="createEndTime" />
+            <small class="form-help">{{ t('leaveEmptyForActiveIncident') }}</small>
+          </div>
+
+          <!-- Responsible User -->
+          <div class="form-group">
+            <label>Responsible User *</label>
+            <input type="text" [(ngModel)]="newIncident.responsibleUserId" name="createResponsibleUserId" required placeholder="e.g., operator-001" />
+          </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label>{{ t('description') }} *</label>
+          <textarea [(ngModel)]="newIncident.description" name="createDescription" required placeholder="Detailed description of the incident..." rows="4"></textarea>
+        </div>
+
+        <!-- Impact Options -->
+        <div class="impact-options">
+          <h4>{{ t('affectedOperations') }}</h4>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="newIncident.affectsAllOngoing" name="createAffectsAllOngoing" />
+              <span>{{ t('affectsAllOngoingVVEs') }}</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="newIncident.affectsUpcoming" name="createAffectsUpcoming" />
+              <span>{{ t('affectsUpcomingVVEs') }}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ t('create') }}</button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- EDIT FORM -->
+  @if (isEditing) {
+    <div class="create-form edit-mode">
+      <h3>{{ t('editIncident') }}</h3>
+
+      <form (ngSubmit)="saveEdit()">
+        <div class="form-grid">
+
+          <!-- Identifier (Read-only) -->
+          <div class="form-group">
+            <label>{{ t('identifier') }}</label>
+            <input type="text" [value]="editingIncident.identifier" name="editIdentifier" readonly />
+          </div>
+
+          <!-- Incident Type -->
+          <div class="form-group">
+            <label>{{ t('incidentType') }} *</label>
+            <select [(ngModel)]="editingIncident.incidentTypeId" name="editIncidentTypeId" required>
+              @for (type of incidentTypes; track type.id) {
+                <option [value]="type.id">{{ type.name }} ({{ type.code }})</option>
+              }
+            </select>
+          </div>
+
+          <!-- Severity -->
+          <div class="form-group">
+            <label>{{ t('severity') }} *</label>
+            <select [(ngModel)]="editingIncident.severity" name="editSeverity" required>
+              @for (s of severityTypes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Status (Read-only - use Resolve/Reopen buttons) -->
+          <div class="form-group">
+            <label>{{ t('status') }} *</label>
+            <select [(ngModel)]="editingIncident.status" name="editStatus" required disabled>
+              @for (s of statusTypes; track s) {
+                <option [value]="s">{{ s }}</option>
+              }
+            </select>
+            <small class="field-hint">Use Resolve/Reopen buttons to change status</small>
+          </div>
+
+          <!-- Start Time (Read-only - cannot be modified) -->
+          <div class="form-group">
+            <label>{{ t('startTime') }} *</label>
+            <input type="datetime-local" [(ngModel)]="editingIncident.startTime" name="editStartTime" required readonly disabled />
+          </div>
+
+          <!-- End Time (Read-only - use Resolve button) -->
+          <div class="form-group">
+            <label>{{ t('endTime') }}</label>
+            <input type="datetime-local" [(ngModel)]="editingIncident.endTime" name="editEndTime" readonly disabled />
+            <small class="field-hint">Use Resolve button to set end time</small>
+          </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label>{{ t('description') }} *</label>
+          <textarea [(ngModel)]="editingIncident.description" name="editDescription" required rows="4"></textarea>
+        </div>
+
+        <!-- Impact Scope -->
+        <div class="form-group full-width">
+          <label>{{ t('affectedOperations') }}</label>
+          <div class="checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="editingIncident.affectsAllOngoing" name="editAffectsAllOngoing" />
+              <span>{{ t('affectsAllOngoingVVEs') }}</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="editingIncident.affectsUpcoming" name="editAffectsUpcoming" />
+              <span>{{ t('affectsUpcomingVVEs') }}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> {{ t('saveChanges') }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+            <i class="fa fa-times"></i> {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- VIEW DETAILS MODAL -->
+  @if (viewingIncident) {
+    <div class="modal-overlay" (click)="closeDetails()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3><i class="fa fa-info-circle"></i> {{ t('incidentDetails') }}</h3>
+          <button class="close-btn" (click)="closeDetails()">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="detail-grid">
+            <div class="detail-item">
+              <label>{{ t('identifier') }}:</label>
+              <span>{{ viewingIncident.identifier }}</span>
+            </div>
+
+            <div class="detail-item">
+              <label>{{ t('incidentType') }}:</label>
+              <span>{{ viewingIncident.incidentTypeName || getIncidentTypeName(viewingIncident.incidentTypeId) }}</span>
+            </div>
+
+            <div class="detail-item">
+              <label>{{ t('severity') }}:</label>
+              <span [class]="'severity-badge ' + getSeverityClass(viewingIncident.severity)">
+                {{ viewingIncident.severity }}
+              </span>
+            </div>
+
+            <div class="detail-item">
+              <label>{{ t('status') }}:</label>
+              <span [class]="'status-badge ' + getStatusClass(viewingIncident.status)">
+                {{ viewingIncident.status }}
+              </span>
+            </div>
+
+            <div class="detail-item">
+              <label>{{ t('startTime') }}:</label>
+              <span>{{ formatDate(viewingIncident.startTime) }}</span>
+            </div>
+
+            <div class="detail-item">
+              <label>{{ t('endTime') }}:</label>
+              <span>{{ formatDate(viewingIncident.endTime) }}</span>
+            </div>
+
+            @if (viewingIncident.duration) {
+              <div class="detail-item">
+                <label>{{ t('duration') }}:</label>
+                <span>{{ formatDuration(viewingIncident.duration) }}</span>
+              </div>
+            }
+
+            <div class="detail-item">
+              <label>{{ t('responsibleUser') }}:</label>
+              <span>{{ viewingIncident.responsibleUserName || viewingIncident.responsibleUserId }}</span>
+            </div>
+          </div>
+
+          <div class="description-section">
+            <h4>{{ t('description') }}</h4>
+            <p>{{ viewingIncident.description }}</p>
+          </div>
+
+          <!-- Affected VVEs -->
+          <div class="vve-section">
+            <h4>{{ t('affectedVVEs') }}</h4>
+
+            <!-- Show global impact messages -->
+            @if (viewingIncident.affectsAllOngoing) {
+              <div class="impact-badge all-ongoing">
+                <i class="fa fa-exclamation-triangle"></i>
+                <span>{{ t('affectsAllOngoingVVEs') }}</span>
+              </div>
+            }
+            @if (viewingIncident.affectsUpcoming) {
+              <div class="impact-badge upcoming">
+                <i class="fa fa-clock-o"></i>
+                <span>{{ t('affectsUpcomingVVEs') }}</span>
+              </div>
+            }
+
+            <!-- Show specific VVEs list -->
+            @if (viewingIncident.affectedVVEs && viewingIncident.affectedVVEs.length > 0) {
+              <h5 class="subsection-title">{{ t('specificVVEs') }}:</h5>
+              <div class="vve-list">
+                @for (vve of viewingIncident.affectedVVEs; track vve) {
+                  <div class="vve-item">
+                    <span class="vve-id">{{ vve }}</span>
+                    <button class="btn-icon" (click)="removeVVEFromIncident(viewingIncident, vve)">
+                      <i class="fa fa-times"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else if (!viewingIncident.affectsAllOngoing && !viewingIncident.affectsUpcoming) {
+              <p class="no-data">{{ t('noAffectedVVEs') }}</p>
+            }
+
+            <!-- Add VVE Form -->
+            <div class="add-vve-form">
+              <input
+                type="text"
+                [(ngModel)]="newVVEIdentifier"
+                placeholder="Enter VVE identifier..."
+                class="vve-input"
+              />
+              <button class="btn btn-sm btn-primary" (click)="addVVEToIncident(viewingIncident)">
+                <i class="fa fa-plus"></i> {{ t('addVVE') }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          @if (viewingIncident.status === 'ACTIVE') {
+            <button class="btn btn-success" (click)="resolveIncident(viewingIncident); closeDetails()">
+              <i class="fa fa-check"></i> {{ t('resolveIncident') }}
+            </button>
+          }
+          @if (viewingIncident.status === 'RESOLVED') {
+            <button class="btn btn-warning" (click)="reopenIncident(viewingIncident); closeDetails()">
+              <i class="fa fa-undo"></i> {{ t('reopenIncident') }}
+            </button>
+          }
+          <button class="btn btn-secondary" (click)="closeDetails()">
+            <i class="fa fa-times"></i> {{ t('close') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- LIST OF INCIDENTS -->
+  <div class="incidents-list">
+
+    @if (isLoading) {
+      <div class="loading-state">
+        <p>{{ t('loadingIncidents') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && incidents.length === 0) {
+      <div class="empty-state">
+        <p>{{ t('noIncidentsFound') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && incidents.length > 0) {
+      <div class="incidents-grid">
+
+        @for (incident of incidents; track incident.id) {
+          <div class="incident-card" [class.active-incident]="incident.status === 'ACTIVE'">
+
+            <div class="card-header">
+              <div class="incident-icon">
+                <i class="fa fa-warning"></i>
+              </div>
+
+              <div class="incident-info">
+                <h3>{{ incident.identifier }}</h3>
+                <span class="incident-type">{{ incident.incidentTypeName || getIncidentTypeName(incident.incidentTypeId) }}</span>
+              </div>
+
+              <div class="status-badges">
+                <span [class]="'status-badge ' + getStatusClass(incident.status)">
+                  {{ incident.status }}
+                </span>
+                <span [class]="'severity-badge ' + getSeverityClass(incident.severity)">
+                  {{ incident.severity }}
+                </span>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <p class="description">{{ incident.description }}</p>
+
+              <div class="details">
+                <div class="detail-item">
+                  <i class="fa fa-clock-o"></i>
+                  <span><strong>{{ t('started') }}:</strong> {{ formatDate(incident.startTime) }}</span>
+                </div>
+
+                @if (incident.endTime) {
+                  <div class="detail-item">
+                    <i class="fa fa-check-circle"></i>
+                    <span><strong>{{ t('resolved') }}:</strong> {{ formatDate(incident.endTime) }}</span>
+                  </div>
+                }
+
+                @if (incident.duration) {
+                  <div class="detail-item">
+                    <i class="fa fa-hourglass-half"></i>
+                    <span><strong>{{ t('duration') }}:</strong> {{ formatDuration(incident.duration) }}</span>
+                  </div>
+                }
+
+                <!-- Impact Scope Indicators -->
+                @if (incident.affectsAllOngoing) {
+                  <div class="detail-item impact-indicator">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    <span class="impact-text">{{ t('affectsAllOngoingVVEs') }}</span>
+                  </div>
+                }
+
+                @if (incident.affectsUpcoming) {
+                  <div class="detail-item impact-indicator">
+                    <i class="fa fa-clock-o"></i>
+                    <span class="impact-text">{{ t('affectsUpcomingVVEs') }}</span>
+                  </div>
+                }
+
+                @if (incident.affectedVVEs && incident.affectedVVEs.length > 0) {
+                  <div class="detail-item">
+                    <i class="fa fa-ship"></i>
+                    <span><strong>{{ t('specificVVEs') }}:</strong> {{ incident.affectedVVEs.length }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-view" (click)="viewDetails(incident)">
+                <i class="fa fa-eye"></i> {{ t('viewDetails') }}
+              </button>
+
+              <button class="btn btn-edit" (click)="startEditing(incident)">
+                <i class="fa fa-edit"></i> {{ t('edit') }}
+              </button>
+
+              @if (incident.status === 'ACTIVE') {
+                <button class="btn btn-resolve" (click)="resolveIncident(incident)">
+                  <i class="fa fa-check"></i> {{ t('resolve') }}
+                </button>
+              }
+
+              <button class="btn btn-delete" (click)="deleteIncident(incident.identifier)">
+                <i class="fa fa-trash"></i> {{ t('delete') }}
+              </button>
+            </div>
+
+          </div>
+        }
+
+      </div>
+    }
+  </div>
+
+</div>
+

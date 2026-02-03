@@ -1,0 +1,31 @@
+﻿@startuml
+
+left to right direction
+
+actor ProjectManager as pm
+
+'2.1.1
+pm --> (UC26: Setup project tools.)
+
+'2.3.1
+pm --> (UC27: Preparate summary presentation)
+
+'2.3.2
+pm --> (UC28: Analyze the organizational structure of the client)
+
+'2.3.3
+pm --> (UC28: Suggest improvements to the organization's structure or rules)
+
+'2.3.4
+pm --> (UC29: Identify and comment on the organization's values, vision and mission)
+
+'2.3.5
+pm --> (UC30: Propose one SMART objective for each of the tree management levels)
+
+'2.3.6
+pm --> (UC31: Conduct a SWOT analysis of the organization)
+
+'2.3.7
+pm --> (UC32: Propose a possible strategy for the organization)
+
+@enduml

@@ -1,0 +1,40 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  background-color: #003366; /* navy tone  */
+  color: #fff;
+}
+.navbar-brand {
+  display: flex;
+  align-items: center;
+}
+.brand-logo {
+  height: 40px;
+  margin-right: 0.5rem;
+}
+.brand-name {
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+.navbar-items {
+  list-style: none;
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+}
+.navbar-items li a {
+  color: #fff;
+  text-decoration: none;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+.navbar-items li a .fa {
+  margin-right: 0.25rem;
+}
+.navbar-items li a.active {
+  border-bottom: 2px solid #00bcd4;
+}

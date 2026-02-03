@@ -1,0 +1,170 @@
+<div class="module-container">
+  <div class="module-header">
+    <h2><i class="fa fa-users"></i> User Management</h2>
+    <p class="subtitle">Manage user accounts, roles, and permissions</p>
+
+    <button
+      class="btn btn-primary"
+      (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> Add New User
+    </button>
+  </div>
+
+  <!-- Create User Form -->
+  <div class="create-form" *ngIf="showCreateForm">
+    <h3>New User</h3>
+    <form (ngSubmit)="createUser()">
+      <div class="form-group">
+        <label for="name">Full Name</label>
+        <input
+          type="text"
+          id="name"
+          [(ngModel)]="newUser.name"
+          name="name"
+          placeholder="e.g., John Doe"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="newUser.email"
+          name="email"
+          placeholder="e.g., john.doe@example.com"
+          required>
+      </div>
+
+      <div class="form-group">
+        <label for="role">Role</label>
+        <select id="role" [(ngModel)]="newUser.role" name="role" required>
+          <option *ngFor="let role of availableRoles" [value]="role.value">
+            {{ role.label }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" [(ngModel)]="newUser.status" name="status" required>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create User</button>
+        <button type="button" class="btn btn-secondary" (click)="showCreateForm = false">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Users Grid -->
+  <div class="users-list">
+    <div *ngIf="isLoading" class="loading">
+      <i class="fa fa-spinner fa-spin"></i> Loading Auth0 users...
+    </div>
+
+    <div *ngIf="!isLoading && auth0Users.length === 0" class="empty-state">
+      <i class="fa fa-users"></i>
+      <p>No users found in Auth0</p>
+    </div>
+
+    <div *ngIf="!isLoading && auth0Users.length > 0" class="users-grid">
+      <div *ngFor="let user of auth0Users" class="user-card">
+        <div class="user-header">
+          <div class="user-avatar">
+            <i class="fa fa-user"></i>
+          </div>
+          <div class="user-info">
+            <h3>{{ user.name }}</h3>
+            <p class="user-email">{{ user.email }}</p>
+          </div>
+        </div>
+
+        <div class="user-details">
+          <div class="detail-item">
+            <span class="detail-label">Roles:</span>
+            <span class="roles-container">
+              <span *ngFor="let role of user.roles" [class]="'role-badge ' + getRoleClass([role])">
+                {{ role }}
+              </span>
+              <span *ngIf="user.roles.length === 0" class="no-roles">No roles assigned</span>
+            </span>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Email Status:</span>
+            <span [class]="'status-badge ' + getStatusClass(user.emailVerified)">
+              {{ getStatusText(user.emailVerified) }}
+            </span>
+          </div>
+
+          <div class="detail-item" *ngIf="user.lastLogin">
+            <span class="detail-label">Last Login:</span>
+            <span class="detail-value">{{ user.lastLogin | date:'short' }}</span>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">Created:</span>
+            <span class="detail-value">{{ user.createdAt | date:'short' }}</span>
+          </div>
+        </div>
+
+        <div class="user-actions" *appHasPermission="{ resource: 'users', action: 'update' }">
+          <button
+            class="btn btn-sm btn-edit"
+            (click)="updateUser(user)">
+            <i class="fa fa-edit"></i> Edit Roles
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Roles Modal -->
+  <div class="modal-overlay" *ngIf="showEditRoleModal" (click)="cancelEditRoles()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3><i class="fa fa-user-cog"></i> Edit User Roles</h3>
+        <button class="modal-close" (click)="cancelEditRoles()">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body" *ngIf="selectedUser">
+        <div class="user-info-section">
+          <p><strong>User:</strong> {{ selectedUser.name }}</p>
+          <p><strong>Email:</strong> {{ selectedUser.email }}</p>
+        </div>
+
+        <div class="roles-selection">
+          <p class="selection-label">Select Roles:</p>
+          <div class="role-checkboxes">
+            <label *ngFor="let role of availableRoles" class="role-checkbox">
+              <input
+                type="checkbox"
+                [checked]="isRoleSelected(role.value)"
+                (change)="toggleRole(role.value)">
+              <span>{{ role.label }}</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="help-text" *ngIf="selectedRoles.length === 0" style="color: #f56565;">
+          <i class="fa fa-exclamation-triangle"></i> Please select at least one role
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" (click)="saveUserRoles()" [disabled]="selectedRoles.length === 0">
+          <i class="fa fa-save"></i> Save Changes
+        </button>
+        <button class="btn btn-secondary" (click)="cancelEditRoles()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+﻿<aside class="sidebar">
+  <div class="logo">
+    <img src="assets/images/logo_bilbaoport.png" alt="Bilbao Port logo" />
+    <div class="brand">
+      <span class="org">Bilbao Port</span>
+      <span class="role">{{ roleTitle }}</span>
+    </div>
+  </div>
+  <nav class="menu">
+    <a
+      *ngFor="let item of menuItems"
+      class="menu-item"
+      [class.active]="item.active"
+      [routerLink]="item.link || null"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{exact: false}">
+      <img class="menu-icon" [src]="item.icon" [alt]="item.label" />
+      <span class="menu-label">{{ item.label }}</span>
+    </a>
+  </nav>
+</aside>
+

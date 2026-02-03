@@ -1,0 +1,50 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "UI" as UI
+participant "OperationPlanController" as Controller
+participant "OperationPlanService" as Service
+participant "OperationPlanRepository" as Repo
+
+== Create Operation Plans ==
+activate Operator
+Operator -> UI : HTTP POST /operation-plans/generate (day, algorithm)
+activate UI
+
+UI -> Controller : generatePlans(request)
+deactivate UI
+activate Controller
+
+Controller -> Service : generatePlans(request)
+deactivate Controller
+activate Service
+
+== Validate, generate ==
+Service -> Service : validate(request)\n• check day\n• verify VVNs\n• scheduling selection
+
+Service -> Repo : checkExistingPlans(day)
+activate Repo
+Repo --> Service : none found
+deactivate Repo
+
+Service -> Service : run scheduling algorithm
+Service -> Service : map generated plans to entities
+
+Service --> Controller : generatedPlansDTO
+deactivate Service
+activate Controller
+
+Controller --> UI : HTTP 200 OK (previewPlansDTO)
+deactivate Controller
+activate UI
+
+UI --> Operator : display preview
+deactivate UI
+deactivate Operator
+
+@enduml

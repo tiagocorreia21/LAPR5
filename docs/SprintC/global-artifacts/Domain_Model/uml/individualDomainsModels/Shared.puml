@@ -1,0 +1,56 @@
+﻿@startuml
+
+title Shipping Agent DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Shared" <<aggregate>> {
+    class Shared <<Aggregate>> <<Root>> {
+    }
+    
+    class Name <<value object>> {
+      - name: String
+    }
+    
+    class ShortName <<value object>> {
+      - shortName: String
+    }
+    
+    class TaxNumber <<value object>> {
+      - taxNumber: String
+    }
+    
+    class email <<value object>> {
+      - email: String
+    }
+    
+    class PhoneNumber <<value object>> {
+      - phoneNumber: String
+    }
+    
+    class Location <<value object>> {
+      - location: String
+    }
+    
+    class Description <<value object>> {
+      - description: String
+    }
+
+
+    Shared --* Name
+    Shared --* ShortName
+    Shared --* TaxNumber
+    Shared --* email
+    Shared --* PhoneNumber
+    Shared --* Location
+    Shared --* Description
+    
+}
+ 
+ @enduml

@@ -1,0 +1,55 @@
+﻿@startuml
+title US414 - Create Complementary Task Category
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Operations Supervisor" as Supervisor
+participant "SPA / UI" as UI
+participant "ComplementaryTaskCategoryController" as Controller
+participant "ComplementaryTaskCategoryService" as Service
+participant "ComplementaryTaskCategoryRepository" as Repo
+
+== Create Complementary Task Category Request ==
+activate Supervisor
+Supervisor -> UI : Preenche formulário\nPOST /complementary-task-categories (CategoryDTO)
+activate UI
+
+UI -> Controller : POST /api/complementary-task-categories\ncreateCategory(CategoryDTO)
+deactivate UI
+activate Controller
+
+Controller -> Service : createCategory(CategoryDTO)
+deactivate Controller
+activate Service
+
+== Validate & Persist ==
+Service -> Service : validate(CategoryDTO)\n- código único (ex: CTC001)\n- nome obrigatório\n- descrição opcional mas recomendada\n- duração/impacto (se fornecidos) válidos
+
+Service -> Repo : existsByCode(CategoryDTO.code)
+activate Repo
+Repo --> Service : false
+deactivate Repo
+
+Service -> Service : map DTO to ComplementaryTaskCategory aggregate
+
+Service -> Repo : save(ComplementaryTaskCategory)
+activate Repo
+Repo --> Service : ComplementaryTaskCategory (with Id)
+deactivate Repo
+
+Service --> Controller : CategoryDTO (created)
+deactivate Service
+activate Controller
+
+Controller --> UI : HTTP 201 Created\n(CategoryDTO)
+deactivate Controller
+activate UI
+
+UI --> Supervisor : Mostrar mensagem de sucesso\n"Categoria criada com sucesso"
+deactivate UI
+deactivate Supervisor
+
+@enduml

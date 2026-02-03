@@ -1,0 +1,636 @@
+<div class="page">
+  <!-- Main content -->
+  <main class="main-content">
+    <!-- Language toggle -->
+    <div class="language-toggle">
+      <a href="#">PT</a> | <a href="#">EN</a>
+    </div>
+
+    <!-- Content area -->
+    <section class="content-area">
+
+      <!-- Initial view - no option selected -->
+      @if (currentView === 'none') {
+        <div class="view-container">
+          <div class="welcome-message">
+            <h2>Vessel Visit Execution Management</h2>
+            <p>Select an option:</p>
+            <div class="option-buttons">
+              <button class="option-btn" (click)="showList()">
+                <span class="icon">📋</span>
+                <span class="text">List Vessel Visit Executions</span>
+              </button>
+              @if (canCreate) {
+                <button class="option-btn" (click)="showRegister()">
+                  <span class="icon">➕</span>
+                  <span class="text">Register New Execution</span>
+                </button>
+              }
+              @if (canEdit) {
+                <button class="option-btn" (click)="showUpdate()">
+                  <span class="icon">✏️</span>
+                  <span class="text">Update Execution</span>
+                </button>
+              }
+              @if (canDelete) {
+                <button class="option-btn" (click)="showDelete()">
+                  <span class="icon">🗑️</span>
+                  <span class="text">Delete Execution</span>
+                </button>
+              }
+              @if (canComplete) {
+                <button class="option-btn" (click)="showComplete()">
+                  <span class="icon">✅</span>
+                  <span class="text">Mark as Completed</span>
+                </button>
+              }
+              @if (canEdit) {
+                <button class="option-btn" routerLink="/logistics-operator/vessel-visit-execution/operations">
+                  <span class="icon">⚙️</span>
+                  <span class="text">Manage Operations (US 4.1.9)</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- List view -->
+      @if (currentView === 'list') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Vessel Visit Execution List</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          @if (successMessage) {
+            <div class="alert alert-success">{{ successMessage }}</div>
+          }
+          @if (errorMessage) {
+            <div class="alert alert-error">{{ errorMessage }}</div>
+          }
+
+          @if (loading) {
+            <p class="loading-message">Loading executions...</p>
+          } @else if (executions.length > 0) {
+            <div class="vve-grid">
+              @for (execution of executions; track execution.identifier) {
+                <div class="vve-card">
+                  <div class="vve-card-header">
+                    <h3>{{ execution.identifier }}</h3>
+                    <span [class]="getStatusClass(execution.status)" class="status-badge">
+                      {{ execution.status }}
+                    </span>
+                  </div>
+                  <div class="vve-card-body">
+                    <div class="vve-field">
+                      <label>Vessel Visit:</label>
+                      <span>{{ getVesselVisitName(execution.vvnId) }}</span>
+                    </div>
+                    <div class="vve-field">
+                      <label>Operation Plan:</label>
+                      <span>{{ execution.operationPlanIdentifier || '-' }}</span>
+                    </div>
+                    <div class="vve-field">
+                      <label>Actual Arrival:</label>
+                      <span>{{ formatDate(execution.actualArrival) }}</span>
+                    </div>
+                    <div class="vve-field">
+                      <label>Actual Berth:</label>
+                      <span>{{ formatDate(execution.actualBerth) }}</span>
+                    </div>
+                    @if (execution.totalTurnaroundTime) {
+                      <div class="vve-field">
+                        <label>Turnaround Time:</label>
+                        <span>{{ formatDuration(execution.totalTurnaroundTime) }}</span>
+                      </div>
+                    }
+                    @if (execution.berthOccupancyTime) {
+                      <div class="vve-field">
+                        <label>Berth Occupancy:</label>
+                        <span>{{ formatDuration(execution.berthOccupancyTime) }}</span>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">No vessel visit execution was found.</p>
+          }
+        </div>
+      }
+
+      <!-- Register view -->
+      @if (currentView === 'register') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Register New Vessel Visit Execution</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          @if (successMessage) {
+            <div class="alert alert-success">{{ successMessage }}</div>
+          }
+          @if (errorMessage) {
+            <div class="alert alert-error">{{ errorMessage }}</div>
+          }
+
+          <form #registerForm="ngForm" (ngSubmit)="onSubmitRegister()" class="vve-form">
+            <div class="form-group">
+              <label for="identifier">Identifier *</label>
+              <input
+                type="text"
+                id="identifier"
+                name="identifier"
+                [(ngModel)]="newExecution.identifier"
+                required
+                placeholder="e.g., VVE-2025-001"
+                [disabled]="submitting">
+            </div>
+
+            <div class="form-group">
+              <label for="vvnId">Vessel Visit Notification *</label>
+              <select
+                id="vvnId"
+                name="vvnId"
+                [(ngModel)]="newExecution.vvnId"
+                required
+                [disabled]="submitting">
+                <option value="">Select a vessel visit</option>
+                @for (vvn of vesselVisitNotifications; track vvn.id) {
+                  <option [value]="vvn.id">
+                    {{ vvn.vesselName || vvn.vesselRecordId }} - {{ formatDate(vvn.entryDate) }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="operationPlanIdentifier">Operation Plan Identifier</label>
+              <input
+                type="text"
+                id="operationPlanIdentifier"
+                name="operationPlanIdentifier"
+                [(ngModel)]="newExecution.operationPlanIdentifier"
+                placeholder="Optional"
+                [disabled]="submitting">
+            </div>
+
+            <div class="form-group">
+              <label for="actualArrival">Actual Arrival</label>
+              <input
+                type="datetime-local"
+                id="actualArrival"
+                name="actualArrival"
+                [(ngModel)]="newExecution.actualArrival"
+                [disabled]="submitting">
+            </div>
+
+            <div class="form-group">
+              <label for="actualBerth">Actual Berth</label>
+              <input
+                type="datetime-local"
+                id="actualBerth"
+                name="actualBerth"
+                [(ngModel)]="newExecution.actualBerth"
+                [disabled]="submitting">
+            </div>
+
+            <div class="form-group">
+              <label for="actualUnberth">Actual Unberth</label>
+              <input
+                type="datetime-local"
+                id="actualUnberth"
+                name="actualUnberth"
+                [(ngModel)]="newExecution.actualUnberth"
+                [disabled]="submitting">
+            </div>
+
+            <div class="form-group">
+              <label for="actualDeparture">Actual Departure</label>
+              <input
+                type="datetime-local"
+                id="actualDeparture"
+                name="actualDeparture"
+                [(ngModel)]="newExecution.actualDeparture"
+                [disabled]="submitting">
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="submit-btn" [disabled]="!registerForm.valid || submitting">
+                @if (submitting) {
+                  <span>Registering...</span>
+                } @else {
+                  <span>Register Execution</span>
+                }
+              </button>
+              <button type="button" class="cancel-btn" (click)="resetRegisterForm(registerForm)" [disabled]="submitting">
+                Reset Form
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      <!-- Update view -->
+      @if (currentView === 'update') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Update Vessel Visit Execution</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          <!-- Step 1: Enter Identifier -->
+          @if (updateStep === 1) {
+            <div class="info-box">
+              <span class="info-icon">ℹ️</span>
+              <p>
+                <strong>Step 1:</strong> Enter the identifier of the execution you want to update.
+                You can find the identifier in the executions list.
+              </p>
+            </div>
+
+            <form class="register-form" (ngSubmit)="loadExecutionForUpdate()" #identifierForm="ngForm">
+              <div class="form-group">
+                <label for="updateIdentifier">Execution Identifier*</label>
+                <input
+                  type="text"
+                  id="updateIdentifier"
+                  name="updateIdentifier"
+                  [(ngModel)]="updateIdentifier"
+                  required
+                  placeholder="Type the identifier of the execution:"
+                  [disabled]="loading">
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-submit" [disabled]="!identifierForm.form.valid || loading">
+                  {{ loading ? 'Loading...' : 'Load Execution' }}
+                </button>
+              </div>
+
+              @if (errorMessage) {
+                <div class="alert alert-error">{{ errorMessage }}</div>
+              }
+            </form>
+          }
+
+          <!-- Step 2: Edit Form -->
+          @if (updateStep === 2) {
+            <div class="info-box">
+              <span class="info-icon">✏️</span>
+              <p>
+                <strong>Step 2:</strong> Edit the fields you want to update and click "Update Execution".
+              </p>
+            </div>
+
+            <form class="register-form" (ngSubmit)="submitUpdate()" #updateForm="ngForm">
+              <div class="form-group">
+                <label for="updateVvnId">Vessel Visit Notification*</label>
+                <select
+                  id="updateVvnId"
+                  name="vvnId"
+                  [(ngModel)]="updateExecution.vvnId"
+                  required
+                  [disabled]="submitting">
+                  <option value="">Select a vessel visit</option>
+                  @for (vvn of vesselVisitNotifications; track vvn.id) {
+                    <option [value]="vvn.id">
+                      {{ vvn.vesselName || vvn.vesselRecordId }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="updateOperationPlan">Operation Plan Identifier</label>
+                <input
+                  type="text"
+                  id="updateOperationPlan"
+                  name="operationPlanIdentifier"
+                  [(ngModel)]="updateExecution.operationPlanIdentifier"
+                  placeholder="Type the operation plan identifier:"
+                  [disabled]="submitting">
+              </div>
+
+              <div class="form-group">
+                <label for="updateActualArrival">Actual Arrival</label>
+                <input
+                  type="datetime-local"
+                  id="updateActualArrival"
+                  name="actualArrival"
+                  [(ngModel)]="updateExecution.actualArrival"
+                  [disabled]="submitting">
+              </div>
+
+              <div class="form-group">
+                <label for="updateActualBerth">Actual Berth</label>
+                <input
+                  type="datetime-local"
+                  id="updateActualBerth"
+                  name="actualBerth"
+                  [(ngModel)]="updateExecution.actualBerth"
+                  [disabled]="submitting">
+              </div>
+
+              <div class="form-group">
+                <label for="updateActualUnberth">Actual Unberth</label>
+                <input
+                  type="datetime-local"
+                  id="updateActualUnberth"
+                  name="actualUnberth"
+                  [(ngModel)]="updateExecution.actualUnberth"
+                  [disabled]="submitting">
+              </div>
+
+              <div class="form-group">
+                <label for="updateActualDeparture">Actual Departure</label>
+                <input
+                  type="datetime-local"
+                  id="updateActualDeparture"
+                  name="actualDeparture"
+                  [(ngModel)]="updateExecution.actualDeparture"
+                  [disabled]="submitting">
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-submit" [disabled]="submitting">
+                  {{ submitting ? 'Updating...' : 'Update Execution' }}
+                </button>
+                <button type="button" class="btn-cancel" (click)="cancelUpdate()" [disabled]="submitting">
+                  Cancel
+                </button>
+              </div>
+
+              @if (successMessage) {
+                <div class="alert alert-success">{{ successMessage }}</div>
+              }
+              @if (errorMessage) {
+                <div class="alert alert-error">{{ errorMessage }}</div>
+              }
+            </form>
+          }
+        </div>
+      }
+
+      <!-- Delete view -->
+      @if (currentView === 'delete') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Delete Vessel Visit Execution</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          @if (successMessage) {
+            <div class="alert alert-success">{{ successMessage }}</div>
+          }
+          @if (errorMessage) {
+            <div class="alert alert-error">{{ errorMessage }}</div>
+          }
+
+          <!-- Step 1: Enter Identifier -->
+          @if (deleteStep === 1) {
+            <div class="step-container">
+              <h3>Step 1: Enter Execution Identifier</h3>
+              <p class="step-description">Please enter the identifier of the execution you want to delete.</p>
+
+              <div class="form-group">
+                <label for="deleteIdentifier">Execution Identifier</label>
+                <input
+                  type="text"
+                  id="deleteIdentifier"
+                  name="deleteIdentifier"
+                  [(ngModel)]="deleteIdentifier"
+                  placeholder="e.g., VVE-2025-001"
+                  [disabled]="loading"
+                  (keyup.enter)="loadExecutionForDelete()">
+              </div>
+
+              <div class="form-actions">
+                <button class="submit-btn" (click)="loadExecutionForDelete()" [disabled]="loading || !deleteIdentifier">
+                  @if (loading) {
+                    <span>Loading...</span>
+                  } @else {
+                    <span>Load Execution</span>
+                  }
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Step 2: Confirm Delete -->
+          @if (deleteStep === 2 && deleteExecution) {
+            <div class="step-container">
+              <h3>Step 2: Confirm Deletion</h3>
+              <p class="step-description danger">Are you sure you want to delete this execution? This action cannot be undone.</p>
+
+              <div class="delete-preview">
+                <div class="preview-field">
+                  <label>Identifier:</label>
+                  <span>{{ deleteExecution.identifier }}</span>
+                </div>
+                <div class="preview-field">
+                  <label>Vessel Visit:</label>
+                  <span>{{ getVesselVisitName(deleteExecution.vvnId) }}</span>
+                </div>
+                <div class="preview-field">
+                  <label>Status:</label>
+                  <span [class]="getStatusClass(deleteExecution.status)" class="status-badge">
+                    {{ deleteExecution.status }}
+                  </span>
+                </div>
+                @if (deleteExecution.operationPlanIdentifier) {
+                  <div class="preview-field">
+                    <label>Operation Plan:</label>
+                    <span>{{ deleteExecution.operationPlanIdentifier }}</span>
+                  </div>
+                }
+                <div class="preview-field">
+                  <label>Actual Arrival:</label>
+                  <span>{{ formatDate(deleteExecution.actualArrival) }}</span>
+                </div>
+                @if (deleteExecution.actualBerth) {
+                  <div class="preview-field">
+                    <label>Actual Berth:</label>
+                    <span>{{ formatDate(deleteExecution.actualBerth) }}</span>
+                  </div>
+                }
+                @if (deleteExecution.actualUnberth) {
+                  <div class="preview-field">
+                    <label>Actual Unberth:</label>
+                    <span>{{ formatDate(deleteExecution.actualUnberth) }}</span>
+                  </div>
+                }
+                @if (deleteExecution.actualDeparture) {
+                  <div class="preview-field">
+                    <label>Actual Departure:</label>
+                    <span>{{ formatDate(deleteExecution.actualDeparture) }}</span>
+                  </div>
+                }
+                @if (deleteExecution.totalTurnaroundTime) {
+                  <div class="preview-field">
+                    <label>Total Turnaround Time:</label>
+                    <span>{{ formatDuration(deleteExecution.totalTurnaroundTime) }}</span>
+                  </div>
+                }
+                @if (deleteExecution.berthOccupancyTime) {
+                  <div class="preview-field">
+                    <label>Berth Occupancy Time:</label>
+                    <span>{{ formatDuration(deleteExecution.berthOccupancyTime) }}</span>
+                  </div>
+                }
+              </div>
+
+              <div class="form-actions">
+                <button class="delete-btn" (click)="confirmDelete()" [disabled]="submitting">
+                  @if (submitting) {
+                    <span>Deleting...</span>
+                  } @else {
+                    <span>🗑️ Confirm Delete</span>
+                  }
+                </button>
+                <button class="cancel-btn" (click)="cancelDelete()" [disabled]="submitting">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Complete view -->
+      @if (currentView === 'complete') {
+        <div class="view-container">
+          <div class="view-header">
+            <h2>Mark Execution as Completed</h2>
+            <button class="back-to-menu-btn" (click)="backToMenu()">
+              ← Back to Menu
+            </button>
+          </div>
+
+          @if (successMessage) {
+            <div class="alert alert-success">{{ successMessage }}</div>
+          }
+          @if (errorMessage) {
+            <div class="alert alert-error">{{ errorMessage }}</div>
+          }
+
+          <!-- Step 1: Enter Identifier -->
+          @if (completeStep === 1) {
+            <div class="info-box">
+              <span class="info-icon">ℹ️</span>
+              <p>
+                <strong>Step 1:</strong> Enter the identifier of the execution you want to complete.
+                The execution must exist in the system and not be already completed.
+              </p>
+              <p style="margin-top: 8px;">
+                <strong>💡 Tip:</strong>
+                <button type="button" class="link-btn" (click)="showList()">
+                  Click here to view all executions
+                </button>
+                and find the correct identifier.
+              </p>
+            </div>
+
+            <form class="register-form" (ngSubmit)="loadExecutionForComplete()" #completeIdentifierForm="ngForm">
+              <div class="form-group">
+                <label for="completeIdentifier">Execution Identifier*</label>
+                <input
+                  type="text"
+                  id="completeIdentifier"
+                  name="completeIdentifier"
+                  [(ngModel)]="completeIdentifier"
+                  required
+                  placeholder="Type the identifier of the execution:"
+                  [disabled]="loading">
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-submit" [disabled]="!completeIdentifierForm.form.valid || loading">
+                  @if (loading) {
+                    <span>Loading...</span>
+                  } @else {
+                    <span>Load Execution</span>
+                  }
+                </button>
+              </div>
+
+              @if (errorMessage) {
+                <div class="alert alert-error">{{ errorMessage }}</div>
+              }
+            </form>
+          }
+
+          <!-- Step 2: Enter Completion Data -->
+          @if (completeStep === 2 && completeExecution) {
+            <div class="step-container">
+              <h3>Step 2: Enter Completion Details</h3>
+              <p class="step-description">Execution: <strong>{{ completeExecution.identifier }}</strong></p>
+
+              <div class="complete-preview">
+                <div class="preview-field">
+                  <label>Vessel Visit:</label>
+                  <span>{{ getVesselVisitName(completeExecution.vvnId) }}</span>
+                </div>
+                <div class="preview-field">
+                  <label>Current Status:</label>
+                  <span [class]="getStatusClass(completeExecution.status)" class="status-badge">
+                    {{ completeExecution.status }}
+                  </span>
+                </div>
+              </div>
+
+              <form #completeForm="ngForm" (ngSubmit)="submitComplete()" class="vve-form">
+                <div class="form-group">
+                  <label for="completeActualUnberth">Actual Unberth Time *</label>
+                  <input
+                    type="datetime-local"
+                    id="completeActualUnberth"
+                    name="actualUnberth"
+                    [(ngModel)]="completeData.actualUnberth"
+                    required
+                    [disabled]="submitting">
+                </div>
+
+                <div class="form-group">
+                  <label for="completeActualDeparture">Actual Departure Time *</label>
+                  <input
+                    type="datetime-local"
+                    id="completeActualDeparture"
+                    name="actualDeparture"
+                    [(ngModel)]="completeData.actualDeparture"
+                    required
+                    [disabled]="submitting">
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="submit-btn success-btn" [disabled]="!completeForm.valid || submitting">
+                    @if (submitting) {
+                      <span>Completing...</span>
+                    } @else {
+                      <span>✅ Mark as Completed</span>
+                    }
+                  </button>
+                  <button type="button" class="cancel-btn" (click)="cancelComplete()" [disabled]="submitting">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          }
+        </div>
+      }
+
+    </section>
+  </main>
+</div>
+

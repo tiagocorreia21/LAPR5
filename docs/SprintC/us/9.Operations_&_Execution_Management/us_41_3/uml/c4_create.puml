@@ -1,0 +1,60 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "DockController" as Controller
+participant "DockService" as Service
+participant "DockRepository" as Repo
+
+== Create Dock ==
+activate Officer
+Officer -> UI : HTTP Request /docks (DockDTO)
+activate UI
+
+UI -> Controller : createDock(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : createDock(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validate(dto)\n• uniqueness (name/number)\n • dock location \n• physical constraints
+
+Service -> Repo : existsByID(dto.ID)
+activate Repo
+Repo --> Service : false
+deactivate Repo
+
+Service -> Service : map DTO to Dock entity
+
+Service -> Repo : save(Dock)
+activate Repo
+Repo --> Service : Dock saved
+deactivate Repo
+
+Service -> Service : associate allowed VesselTypes
+
+Service -> Repo : saveAll(Dock.VesselTypes)
+activate Repo
+Repo --> Service : saved
+deactivate Repo
+
+Service --> Controller : success(DockDTO)
+deactivate Service
+activate Controller
+'HTTP 201 CREATED - > “O recurso foi criado com sucesso.”
+Controller --> UI : HTTP 201 Created (DockDTO)
+deactivate Controller
+activate UI
+UI --> Officer : sucess 
+deactivate UI
+deactivate Officer
+
+@enduml

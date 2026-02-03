@@ -1,0 +1,33 @@
+@startuml
+actor "Logistics Operator" as Operator
+participant "UI" as UI
+participant "StaffController" as Controller
+participant "StaffService" as Service
+participant "StaffRepository" as Repo
+
+== Fill form and submit ==
+Operator -> UI : HTTP Request POST Staff Member
+UI -> Controller : createStaff(dto)
+Controller -> Service : createStaff(dto, operatorId)
+
+== Uniqueness check & validation ==
+Service -> Repo : existsByMecanographicNumber(dto.mecanographicNumber)
+Repo --> Service : boolean exists
+alt already exists
+    Service --> Controller : error(uniquenessViolation)
+    Controller --> UI : show error (mecanographicNumber already in use)
+else not exists
+    Service -> Service : validate(dto) 
+    alt validation failed
+        Service --> Controller : error(validationErrors)
+        Controller --> UI : show validation errors
+    else validation ok
+        Service -> Service : create OperatingStaff entity from dto
+        Service -> Repo : save(OperatingStaff)
+        Repo --> Service : saved
+        Service --> Controller : success(StaffMemberDTO)
+        Controller --> UI : show success and created staff details
+    end
+end
+
+@enduml

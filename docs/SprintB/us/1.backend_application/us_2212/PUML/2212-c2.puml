@@ -1,0 +1,16 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(operator, "Logistics Operator", "PortUser with privileges to manage Fisical Resources")
+System_Boundary(system, "Port Management System") {
+    Container(ui, "Resources Management UI", "Web", "Web interface to create, update, deactivate/reactivate and search Fisical Resources")
+    Container(backend, "Resources API", "C# ASP.NET Core", "Exposes REST endpoints for Resource management and enforces business rules")
+    ContainerDb(db, "Resources DB", "PostgreSQL", "Stores OperatingResources records and metadata")
+}
+
+
+' Relations
+operator -> ui : open/create/update/deactivate/reactivate/search Resource
+ui -> backend : REST calls (POST /api/resource, PUT /api/resource/{id}, PATCH /api/resource/{id}/status, GET /api/staff)
+
+@enduml

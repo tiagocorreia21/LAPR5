@@ -1,0 +1,108 @@
+﻿@startuml
+title US412 - Generate & Store Operation Plans (Create)
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA / UI" as UI
+participant "OperationPlanController" as Controller
+participant "OperationPlanService" as Service
+participant "VvnQueryClient" as VvnClient
+participant "SchedulingClient" as SchedulingClient
+participant "OperationPlanRepository" as Repo
+
+
+' ===========================================================
+' 1) Generate Operation Plans (PREVIEW)
+' ===========================================================
+== Generate Operation Plans (Preview) ==
+
+activate Operator
+Operator -> UI : HTTP Request /operation-plans/generate-preview\n(GenerateOperationPlansRequestDto)
+activate UI
+
+UI -> Controller : generatePreview(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : generatePreview(dto, currentUserId)
+deactivate Controller
+activate Service
+
+== Validate, fetch, compute ==
+Service -> Service : validate(dto)\n• targetDate\n• algorithmId\n• optional config
+
+Service -> VvnClient : getVvnsForDay(dto.targetDate)
+activate VvnClient
+VvnClient --> Service : VvnSummaryDto[]
+deactivate VvnClient
+
+Service -> Service : map VVNs + algorithm\n→ SchedulingRequestDto
+
+Service -> SchedulingClient : generateDailyPlans(SchedulingRequestDto)
+activate SchedulingClient
+SchedulingClient --> Service : SchedulingResultDto
+deactivate SchedulingClient
+
+Service -> Service : map SchedulingResultDto\n→ OperationPlanPreviewDto[]
+
+Service --> Controller : success(OperationPlanPreviewDto[])
+deactivate Service
+activate Controller
+
+'HTTP 200 OK -> “Preview generated successfully.”
+Controller --> UI : HTTP 200 OK (OperationPlanPreviewDto[])
+deactivate Controller
+activate UI
+
+UI --> Operator : success (preview shown)
+deactivate UI
+deactivate Operator
+
+
+' ===========================================================
+' 2) Confirm & Store Operation Plans (CREATE / Persist)
+' ===========================================================
+== Confirm & Store Operation Plans ==
+
+
+Operator -> UI : HTTP Request /operation-plans\n(ConfirmOperationPlansRequestDto)
+activate UI
+
+UI -> Controller : createOperationPlans(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : createOperationPlans(dto, currentUserId)
+deactivate Controller
+activate Service
+
+== Validate, map, persist ==
+Service -> Service : validate(dto)\n• selected plans / VVNs\n• metadata (algorithm, date)
+
+Service -> Service : map DTO/previews\n→ OperationPlan[]\n+ metadata\n• creationDate\n• createdByUserId\n• algorithmUsed
+
+Service -> Repo : saveMany(OperationPlan[])
+activate Repo
+Repo --> Service : OperationPlan[] saved
+deactivate Repo
+
+Service -> Service : map domain\n→ OperationPlanDto[]
+
+Service --> Controller : success(OperationPlanDto[])
+deactivate Service
+activate Controller
+
+'HTTP 201 CREATED -> “Operation Plans stored successfully.”
+Controller --> UI : HTTP 201 Created (OperationPlanDto[])
+deactivate Controller
+activate UI
+
+UI --> Operator : success (plans stored)
+deactivate UI
+deactivate Operator
+
+@enduml

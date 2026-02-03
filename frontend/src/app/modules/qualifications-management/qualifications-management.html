@@ -1,0 +1,142 @@
+<div class="module-container">
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-certificate"></i> Qualifications Management</h2>
+      <p class="subtitle">Manage staff qualifications and certifications</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> Register New Qualification
+    </button>
+  </div>
+
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>Register New Qualification</h3>
+      <form (ngSubmit)="createQualification()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="code">Code *</label>
+            <input type="text" id="code" [(ngModel)]="newQualification.code" name="code" placeholder="e.g., CRANE-OP" required>
+          </div>
+
+          <div class="form-group">
+            <label for="designation">Designation *</label>
+            <input type="text" id="designation" [(ngModel)]="newQualification.designation" name="designation" placeholder="e.g., Crane Operator License" required>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="description">Description *</label>
+            <textarea id="description" [(ngModel)]="newQualification.description" name="description" placeholder="Qualification description..." rows="3" required></textarea>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Register Qualification
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- New Search Bar Component -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'name'"
+    (searchChange)="onSearchChange($event)"
+  ></app-search-bar>
+
+  <div class="qualifications-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>Loading qualifications...</p>
+      </div>
+    }
+
+    @if (!isLoading && qualifications.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-certificate"></i>
+        <p>No qualifications registered</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-plus"></i> Register First Qualification
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && qualifications.length > 0) {
+      <div class="qualifications-grid">
+        @for (qual of filteredQualifications; track qual.code) {
+          <div class="qualification-card">
+            <div class="card-header">
+              <div class="qualification-icon">
+                <i class="fa fa-award"></i>
+              </div>
+              <div class="qualification-info">
+                <h3>{{ qual.designation }}</h3>
+                <div class="qualification-meta">
+                  <span class="qualification-code">{{ qual.code }}</span>
+                </div>
+              </div>
+            </div>
+
+            @if (editingQualificationCode !== qual.code) {
+              <div class="card-body">
+                <div class="qualification-description">
+                  <i class="fa fa-info-circle"></i>
+                  <p>{{ qual.description }}</p>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-edit btn-sm" (click)="editQualification(qual)">
+                  <i class="fa fa-edit"></i> Edit
+                </button>
+                <span class="info-note">
+                  <i class="fa fa-exclamation-circle"></i> Deletion not supported
+                </span>
+              </div>
+            }
+
+            @if (editingQualificationCode === qual.code) {
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <i class="fa fa-tag"></i>
+                    <div>
+                      <span class="label">Code (Read-only)</span>
+                      <span class="value">{{ qual.code }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-certificate"></i>
+                    <div>
+                      <span class="label">Designation</span>
+                      <input type="text" [(ngModel)]="qual.designation" name="designation" [ngModelOptions]="{standalone: true}" class="value-input">
+                    </div>
+                  </div>
+                </div>
+                <div class="description-section">
+                  <i class="fa fa-file-text"></i>
+                  <textarea [(ngModel)]="qual.description" name="description" [ngModelOptions]="{standalone: true}" class="value-input" placeholder="Qualification description..." rows="3"></textarea>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-primary btn-sm" (click)="saveQualification(qual)">
+                  <i class="fa fa-save"></i> Save
+                </button>
+                <button class="btn btn-secondary btn-sm" (click)="cancelEdit()">
+                  <i class="fa fa-times"></i> Cancel
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

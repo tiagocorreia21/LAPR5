@@ -1,0 +1,84 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA" as SPA
+participant "IncidentController" as Controller
+participant "IncidentService" as Service
+participant "Incident" as Domain
+participant "IncidentRepo" as Repo
+database "MongoDB" as DB
+
+== Resolve Incident ==
+activate Operator
+Operator -> SPA : Click "Resolve"\non active incident
+activate SPA
+
+SPA -> Controller : POST /incidents/:id/resolve
+deactivate SPA
+activate Controller
+
+Controller -> Service : resolveIncident(identifier)
+deactivate Controller
+activate Service
+
+== Retrieve and Update ==
+Service -> Repo : findByIdentifier(identifier)
+activate Repo
+Repo -> DB : findOne({identifier})
+activate DB
+DB --> Repo : incident document
+deactivate DB
+
+Repo -> Repo : Map to Incident domain object
+Repo --> Service : Incident (status = ACTIVE)
+deactivate Repo
+
+Service -> Domain : incident.resolve(endTime)\n(endTime = now)
+activate Domain
+
+Domain -> Domain : Validate business rules\n• incident must be ACTIVE\n• endTime > startTime
+
+Domain -> Domain : Calculate duration\nduration = (endTime - startTime)\n/ 60000 (in minutes)
+
+Domain -> Domain : Set status = RESOLVED\nSet endTime\nSet duration
+
+Domain --> Service : Result<void> (success)
+deactivate Domain
+
+Service -> Repo : save(incident)
+activate Repo
+Repo -> DB : updateOne({identifier},\n{$set: {endTime, duration, status}})
+activate DB
+DB --> Repo : updated document
+deactivate DB
+Repo --> Service : Incident (persisted)
+deactivate Repo
+
+Service -> Service : Map domain to DTO
+
+Service --> Controller : Result<IncidentDTO>\n(with duration calculated)
+deactivate Service
+activate Controller
+
+'HTTP 200 OK
+Controller --> SPA : HTTP 200 OK\n(IncidentDTO with endTime\nand duration)
+deactivate Controller
+activate SPA
+
+SPA --> Operator : Display success\nShow resolved incident\nwith duration (e.g., "225 min")\nMove to resolved list
+deactivate SPA
+deactivate Operator
+
+note right of Domain
+  **Duration Calculation Example:**
+  Start: 2025-01-04 10:30:00
+  End:   2025-01-04 14:15:00
+  Duration: 225 minutes (3h 45min)
+end note
+
+@enduml

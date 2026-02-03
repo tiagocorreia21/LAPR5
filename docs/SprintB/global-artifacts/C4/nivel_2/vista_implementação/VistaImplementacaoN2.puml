@@ -1,0 +1,110 @@
+﻿@startuml
+title Implementation View - Level 2 (System)
+
+left to right direction
+skinparam linetype ortho
+
+skinparam package {
+  BackgroundColor #D8E9FF
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  FontStyle bold
+  RoundCorner 25
+  Shadowing true
+}
+
+skinparam rectangle {
+  BackgroundColor #EAF3FF
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  RoundCorner 15
+}
+
+skinparam arrow {
+  Color #1E3A8A
+  Thickness 2
+  FontColor #1E3A8A
+}
+
+skinparam title {
+  FontSize 18
+  FontColor #0F172A
+  FontStyle bold
+}
+
+package "System" #C7E1FF {
+
+  ' --- LINHA SUPERIOR: FRONTEND / BACKEND / PLANNING ---
+  package "Frontend" #C9F4FF {
+    rectangle "Angular Components / Three.js" as r1
+    rectangle "CSS / JS / HTML Assets" as r2
+    rectangle "Services" as frontend_services
+    rectangle "Auth Service (Auth0)" as auth_service
+    rectangle "Auth Guard" as auth_guard
+    rectangle "Token Storage" as token_storage
+  }
+
+  package "Backend" #FFECC7 {
+    rectangle "Controllers" as backend_controllers
+    rectangle "Services" as backend_services
+    rectangle "Repositories" as backend_repositories
+    rectangle "Domain" as backend_domain
+    rectangle "Security / Auth0 Integration" as security_layer
+
+    backend_controllers -down-> backend_services
+    backend_services -down-> backend_domain
+    backend_services -right-> backend_repositories
+    backend_controllers -down-> security_layer
+  }
+
+  package "Planning" {
+    rectangle "Controllers" as planning_controllers
+    rectangle "Services" as planning_services
+    rectangle "Repositories" as planning_repositories
+
+    planning_controllers -down-> planning_services
+    planning_services -right-> planning_repositories
+  }
+
+  ' --- LINHA INFERIOR: SHARED / DATABASE ---
+  package "Shared" #FFF2CC {
+    rectangle "DTOs" as s1
+    rectangle "Common Utilities" as s2
+    rectangle "APIs Interfaces" as s3
+  }
+
+  package "Database" #E8FFD8 {
+    rectangle "SQL Scripts" as db1
+    rectangle "Entity Mappings" as db2
+  }
+}
+
+' --- EXTERNO: AUTH0 ---
+package "Auth0 IAM Provider" #EAEAEA {
+  rectangle "OAuth2/OIDC Endpoints" as external_auth0
+}
+
+' =========================
+' RELAÇÕES (MESMA LÓGICA)
+' =========================
+
+' Interacções principais Frontend / Backend / Planning / Shared / DB
+r1 -down-> backend_controllers : REST / JSON
+backend_controllers -down-> db1 : JDBC / ORM
+backend_controllers -down-> s1 : Uses DTOs & Utils
+r1 -down-> s1 : Uses shared DTOs
+r1 -right-> planning_controllers : REST / JSON
+frontend_services -down-> planning_controllers : Internal API / Calls
+
+' Integração Auth0 (Frontend)
+r1 -down-> auth_service : Uses Auth0 SDK for login/logout
+auth_guard -down-> auth_service : Route protection & token check
+frontend_services -down-> auth_service : Authenticate calls
+auth_service -down-> token_storage : Store & retrieve tokens
+auth_service -right-> external_auth0 : Browser redirect / token exchange
+
+' Integração Auth0 (Backend)
+backend_controllers -down-> security_layer : Validate tokens & roles
+security_layer -right-> external_auth0 : JWKS / UserInfo / Token validation
+
+@enduml

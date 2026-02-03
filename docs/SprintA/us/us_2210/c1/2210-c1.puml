@@ -1,0 +1,12 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Shipping Agent Representative", "Role: PortUser with ShippingAgentRepresentative or ADMINISTRATOR")
+System(system, "Shipping Agent Representative System", "Manages Vessel Visit Notifications")
+
+
+operator -> system : create / update / search vessel visit notifications
+system -> operator : display vessel visit notification data (vesselId, status, createdAt)
+operator -> system : assign vessel visit notification to staff/resource (precondition: notification exists)
+
+@enduml

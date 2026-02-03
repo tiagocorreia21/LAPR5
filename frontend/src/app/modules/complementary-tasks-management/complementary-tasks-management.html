@@ -1,0 +1,463 @@
+<div class="module-container">
+  <!-- Header with tabs -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-tasks"></i> {{ t('tasksAndCategories') }}</h2>
+      <p class="subtitle">{{ t('manageComplementaryTasks') }}</p>
+    </div>
+
+    <!-- Tab navigation -->
+    <div class="tab-navigation">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'tasks'"
+        (click)="switchTab('tasks')">
+        <i class="fa fa-clipboard-list"></i> {{ t('tasks') }}
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'categories'"
+        (click)="switchTab('categories')">
+        <i class="fa fa-folder"></i> {{ t('categories') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- TASKS TAB -->
+  @if (activeTab === 'tasks') {
+    <div class="tab-content">
+      <div class="actions-bar">
+        <button class="btn btn-primary" (click)="showCreateTaskForm = !showCreateTaskForm">
+          <i class="fa fa-plus"></i> {{ t('newTask') }}
+        </button>
+      </div>
+
+      <!-- Create Task Form -->
+      @if (showCreateTaskForm) {
+        <div class="create-form">
+          <h3>{{ t('createNewTask') }}</h3>
+          <form (ngSubmit)="createTask()">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="task-identifier">{{ t('identifier') }} *</label>
+                <input
+                  type="text"
+                  id="task-identifier"
+                  [(ngModel)]="newTask.identifier"
+                  name="identifier"
+                  placeholder="e.g., TASK-001"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label for="task-team">{{ t('responsibleTeam') }} *</label>
+                <input
+                  type="text"
+                  id="task-team"
+                  [(ngModel)]="newTask.responsibleTeam"
+                  name="responsibleTeam"
+                  placeholder="e.g., Maintenance Team"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label for="task-category">{{ t('category') }} *</label>
+                <select
+                  id="task-category"
+                  [(ngModel)]="newTask.categoryId"
+                  name="categoryId"
+                  required>
+                  <option value="">{{ t('selectCategory') }}</option>
+                  <option *ngFor="let cat of categories" [value]="cat.identifier">
+                    {{ cat.name }} ({{ cat.identifier }})
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="task-mode">{{ t('mode') }} *</label>
+                <select
+                  id="task-mode"
+                  [(ngModel)]="newTask.mode"
+                  name="mode"
+                  required>
+                  <option *ngFor="let mode of taskModes" [value]="mode">{{ t(mode.toLowerCase()) }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="task-status">{{ t('status') }} *</label>
+                <select
+                  id="task-status"
+                  [(ngModel)]="newTask.status"
+                  name="status"
+                  required>
+                  <option *ngFor="let status of taskStatuses" [value]="status">{{ t(status.toLowerCase()) }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="task-vessel">{{ t('vesselVisitVVE') }} *</label>
+                <input
+                  type="text"
+                  id="task-vessel"
+                  [(ngModel)]="newTask.vesselVisitId"
+                  name="vesselVisitId"
+                  placeholder="e.g., VVE-2025-001"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label for="task-start-time">{{ t('startTime') }} *</label>
+                <input
+                  type="datetime-local"
+                  id="task-start-time"
+                  [(ngModel)]="newTask.startTime"
+                  name="startTime"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label for="task-end-time">{{ t('endTime') }} *</label>
+                <input
+                  type="datetime-local"
+                  id="task-end-time"
+                  [(ngModel)]="newTask.endTime"
+                  name="endTime"
+                  required>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                <i class="fa fa-save"></i> {{ t('createTask') }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="showCreateTaskForm = false; resetTaskForm()">
+                <i class="fa fa-times"></i> {{ t('cancel') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      <!-- Search Bar -->
+      <app-search-bar
+        [filters]="taskSearchFilters"
+        (searchChange)="onTaskSearchChange($event)">
+      </app-search-bar>
+
+      <!-- Tasks List -->
+      <div class="tasks-list">
+        @if (isLoading) {
+          <div class="loading-state">
+            <i class="fa fa-spinner fa-spin"></i>
+            <p>{{ t('loadingTasks') }}</p>
+          </div>
+        }
+
+        @if (!isLoading && complementaryTasks.length === 0) {
+          <div class="empty-state">
+            <i class="fa fa-tasks"></i>
+            <p>{{ t('noTasksRegistered') }}</p>
+            <button class="btn btn-primary btn-sm" (click)="showCreateTaskForm = true">
+              <i class="fa fa-plus"></i> {{ t('createFirstTask') }}
+            </button>
+          </div>
+        }
+
+        @if (!isLoading && filteredTasks.length > 0) {
+          <div class="tasks-grid">
+            @for (task of filteredTasks; track task.identifier) {
+              <div class="task-card" [ngClass]="{ 'impacting-operations': isImpactingOperations(task) }">
+                @if (isImpactingOperations(task)) {
+                  <div class="impact-warning">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    <span>{{ t('impactingOperations') }} - {{ t('taskBlockingCargo') }}</span>
+                  </div>
+                }
+                <div class="card-header">
+                  <div class="task-icon">
+                    <i [class]="'fa ' + getStatusIcon(task.status)"></i>
+                  </div>
+                  <div class="task-info">
+                    <h3>{{ task.identifier }}</h3>
+                    <span class="task-team">{{ task.responsibleTeam }}</span>
+                  </div>
+                </div>
+
+                @if (editingTaskId !== task.identifier) {
+                  <div class="card-body">
+                    <div class="info-grid">
+                      <div class="info-item">
+                        <label>{{ t('vve') }}:</label>
+                        <span>{{ task.vesselVisitId }}</span>
+                      </div>
+                      <div class="info-item">
+                        <label>{{ t('category') }}:</label>
+                        <span>{{ getCategoryName(task.categoryId) }}</span>
+                      </div>
+                      <div class="info-item">
+                        <label>{{ t('startTime') }}:</label>
+                        <span>{{ formatDateTime(task.startTime) }}</span>
+                      </div>
+                      <div class="info-item">
+                        <label>{{ t('endTime') }}:</label>
+                        <span>{{ formatDateTime(task.endTime) }}</span>
+                      </div>
+                      <div class="info-item">
+                        <label>{{ t('mode') }}:</label>
+                        <span class="mode-badge" [ngClass]="'mode-' + task.mode.toLowerCase()">
+                          <i [class]="'fa ' + getModeIcon(task.mode)"></i>
+                          {{ t(task.mode.toLowerCase()) }}
+                        </span>
+                      </div>
+                      <div class="info-item">
+                        <label>{{ t('status') }}:</label>
+                        <span class="status-badge" [ngClass]="'status-' + task.status.toLowerCase()">
+                          <i [class]="'fa ' + getStatusIcon(task.status)"></i>
+                          {{ t(task.status.toLowerCase()) }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="card-actions">
+                      <button class="btn btn-sm btn-secondary" (click)="startEditingTask(task)">
+                        <i class="fa fa-edit"></i> {{ t('edit') }}
+                      </button>
+                      <button class="btn btn-sm btn-danger" (click)="deleteTask(task.identifier)">
+                        <i class="fa fa-trash"></i> {{ t('delete') }}
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                @if (editingTaskId === task.identifier) {
+                  <div class="card-body editing">
+                    <div class="form-grid">
+                      <div class="form-group">
+                        <label>{{ t('vve') }}:</label>
+                        <input type="text" [(ngModel)]="task.vesselVisitId">
+                      </div>
+                      <div class="form-group">
+                        <label>{{ t('team') }}:</label>
+                        <input type="text" [(ngModel)]="task.responsibleTeam">
+                      </div>
+                      <div class="form-group">
+                        <label>{{ t('category') }}:</label>
+                        <select [(ngModel)]="task.categoryId">
+                          <option *ngFor="let cat of categories" [value]="cat.identifier">
+                            {{ cat.name }}
+                          </option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label>{{ t('startTime') }}:</label>
+                        <input type="datetime-local" [(ngModel)]="task.startTime">
+                      </div>
+                      <div class="form-group">
+                        <label>{{ t('endTime') }}:</label>
+                        <input type="datetime-local" [(ngModel)]="task.endTime">
+                      </div>
+                      <div class="form-group">
+                        <label>{{ t('mode') }}:</label>
+                        <select [(ngModel)]="task.mode">
+                          <option *ngFor="let mode of taskModes" [value]="mode">{{ t(mode.toLowerCase()) }}</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label>{{ t('status') }}:</label>
+                        <select [(ngModel)]="task.status">
+                          <option *ngFor="let status of taskStatuses" [value]="status">{{ t(status.toLowerCase()) }}</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="card-actions">
+                      <button class="btn btn-sm btn-primary" (click)="saveTask(task)">
+                        <i class="fa fa-save"></i> {{ t('save') }}
+                      </button>
+                      <button class="btn btn-sm btn-secondary" (click)="cancelEditingTask()">
+                        <i class="fa fa-times"></i> {{ t('cancel') }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- CATEGORIES TAB -->
+  @if (activeTab === 'categories') {
+    <div class="tab-content">
+      <div class="actions-bar">
+        <button class="btn btn-primary" (click)="showCreateCategoryForm = !showCreateCategoryForm">
+          <i class="fa fa-plus"></i> {{ t('newCategory') }}
+        </button>
+      </div>
+
+      <!-- Create Category Form -->
+      @if (showCreateCategoryForm) {
+        <div class="create-form">
+          <h3>{{ t('createNewCategory') }}</h3>
+          <form (ngSubmit)="createCategory()">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="cat-identifier">{{ t('identifier') }} *</label>
+                <input
+                  type="text"
+                  id="cat-identifier"
+                  [(ngModel)]="newCategory.identifier"
+                  name="identifier"
+                  placeholder="e.g., CAT-001"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label for="cat-name">{{ t('name') }} *</label>
+                <input
+                  type="text"
+                  id="cat-name"
+                  [(ngModel)]="newCategory.name"
+                  name="name"
+                  placeholder="e.g., Maintenance"
+                  required>
+              </div>
+
+              <div class="form-group full-width">
+                <label for="cat-description">{{ t('description') }} *</label>
+                <textarea
+                  id="cat-description"
+                  [(ngModel)]="newCategory.description"
+                  name="description"
+                  placeholder="Describe the category..."
+                  rows="3"
+                  required></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="cat-duration">{{ t('duration') }} ({{ t('minutes') }}) *</label>
+                <input
+                  type="number"
+                  id="cat-duration"
+                  [(ngModel)]="newCategory.duration"
+                  name="duration"
+                  placeholder="e.g., 60"
+                  min="1"
+                  required>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                <i class="fa fa-save"></i> {{ t('createCategory') }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="showCreateCategoryForm = false; resetCategoryForm()">
+                <i class="fa fa-times"></i> {{ t('cancel') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      <!-- Search Bar -->
+      <app-search-bar
+        [filters]="categorySearchFilters"
+        (searchChange)="onCategorySearchChange($event)">
+      </app-search-bar>
+
+      <!-- Categories List -->
+      <div class="categories-list">
+        @if (isLoading) {
+          <div class="loading-state">
+            <i class="fa fa-spinner fa-spin"></i>
+            <p>{{ t('loadingCategories') }}</p>
+          </div>
+        }
+
+        @if (!isLoading && categories.length === 0) {
+          <div class="empty-state">
+            <i class="fa fa-folder"></i>
+            <p>{{ t('noCategoriesRegistered') }}</p>
+            <button class="btn btn-primary btn-sm" (click)="showCreateCategoryForm = true">
+              <i class="fa fa-plus"></i> {{ t('createFirstCategory') }}
+            </button>
+          </div>
+        }
+
+        @if (!isLoading && filteredCategories.length > 0) {
+          <div class="categories-grid">
+            @for (category of filteredCategories; track category.identifier) {
+              <div class="category-card">
+                <div class="card-header">
+                  <div class="category-icon">
+                    <i class="fa fa-folder-open"></i>
+                  </div>
+                  <div class="category-info">
+                    <h3>{{ category.name }}</h3>
+                    <span class="category-id">{{ category.identifier }}</span>
+                  </div>
+                </div>
+
+                @if (editingCategoryId !== category.identifier) {
+                  <div class="card-body">
+                    <div class="description">
+                      <p>{{ category.description }}</p>
+                    </div>
+                    <div class="info-item">
+                      <label>{{ t('duration') }}:</label>
+                      <span class="duration-badge">
+                        <i class="fa fa-clock"></i>
+                        {{ category.duration }} {{ t('minutes') }}
+                      </span>
+                    </div>
+
+                    <div class="card-actions">
+                      <button class="btn btn-sm btn-secondary" (click)="startEditingCategory(category)">
+                        <i class="fa fa-edit"></i> {{ t('edit') }}
+                      </button>
+                      <button class="btn btn-sm btn-danger" (click)="deleteCategory(category.identifier)">
+                        <i class="fa fa-trash"></i> {{ t('delete') }}
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                @if (editingCategoryId === category.identifier) {
+                  <div class="card-body editing">
+                    <div class="form-grid">
+                      <div class="form-group">
+                        <label>Name:</label>
+                        <input type="text" [(ngModel)]="category.name">
+                      </div>
+                      <div class="form-group full-width">
+                        <label>Description:</label>
+                        <textarea [(ngModel)]="category.description" rows="3"></textarea>
+                      </div>
+                      <div class="form-group">
+                        <label>Duration (minutes):</label>
+                        <input type="number" [(ngModel)]="category.duration" min="1">
+                      </div>
+                    </div>
+
+                    <div class="card-actions">
+                      <button class="btn btn-sm btn-primary" (click)="saveCategory(category)">
+                        <i class="fa fa-save"></i> Save
+                      </button>
+                      <button class="btn btn-sm btn-secondary" (click)="cancelEditingCategory()">
+                        <i class="fa fa-times"></i> Cancel
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

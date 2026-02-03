@@ -1,0 +1,61 @@
+﻿@startuml
+
+title Vessel Visit Notification DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Vessel Visit Notification" <<aggregate>> {
+  enum VisitStatus {
+    PENDING
+    APPROVED
+    REJECTED
+    SCHEDULED
+    IN_PROGRESS
+    COMPLETED
+    CANCELLED
+  }
+
+  class VesselVisitNotification <<Aggregate>> <<Root>> {
+    - visitId: Identity
+    - status: VisitStatus
+  }
+  class ETA <<value object>> {
+    - EntryDate: TimeDate
+  }
+  class ETD <<value object>> {
+    -ExitDate: TimeDate
+    }
+
+  class CargoType <<value object>> {
+    }
+
+  class Volume <<value object>> {
+      }
+
+  class RejectionReason <<value object>> {
+        -string: reason
+        }
+
+  class CrewInfo <<value object>> {
+    - captainName: String
+    - crewCount: Integer
+    - safetyOfficers: List<String>
+  }
+
+  VesselVisitNotification --> "0...1" CrewInfo : contains
+  VesselVisitNotification --> "0...1" CargoType : contains
+  VesselVisitNotification --> "0...1" ETD : contains
+  VesselVisitNotification --> "0...1" ETA : contains
+  VesselVisitNotification --> "0...1" Volume : contains
+  VesselVisitNotification --> "0...1" RejectionReason : contains
+  VesselVisitNotification --> "1" VisitStatus : has
+
+}
+ 
+ @enduml

@@ -1,0 +1,40 @@
+﻿@startuml
+
+title Logical View Level 2 - C4 Model
+
+top to bottom direction
+
+skinparam linetype ortho
+
+skinparam node {
+  BackgroundColor #7ACFF5
+  BorderColor #000000
+  RoundCorner 15
+}
+
+circle "API1" as API1
+circle "API2" as API2
+circle "API3" as API3
+circle "UI" as UI
+
+node "<<component>>\n<<system (C4)>>\nSistema APB" as SistemaAPB {
+
+  node "<<component>>\n    Backend" as Backend
+  node "<<component>>\n    Frontend" as Frontend
+  node "<<component>>\n    Planning" as Planning
+  node "<<component>>\n       OEM" as OEM 
+
+  Frontend --- OEM
+  Frontend --- Backend
+  Frontend --- Planning
+  
+  Planning - Backend
+  OEM -- Backend
+}
+
+Frontend - UI
+Backend -down- API1
+Planning -down- API2
+OEM - API3
+
+@enduml

@@ -1,0 +1,54 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Port Authority Officer" as Officer
+participant "UI" as UI
+participant "DockController" as Controller
+participant "DockService" as Service
+participant "DockRepository" as Repo
+
+== Update Dock ==
+activate Officer
+Officer -> UI : HTTP PUT /docks/{id} (DockDTO)
+activate UI
+
+UI -> Controller : updateDock(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : updateDock(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validateUpdate(dto)\n• uniqueness\n• constraints\n• allowed types
+
+Service -> Repo : findById(id)
+activate Repo
+Repo --> Service : Dock
+deactivate Repo
+
+Service -> Service : update Dock operational constraints
+Service -> Service : update allowed VesselTypes
+
+Service -> Repo : save(Dock)
+activate Repo
+Repo --> Service : Dock updated
+deactivate Repo
+
+Service --> Controller : success(DockDTO)
+deactivate Service
+activate Controller
+'HTTP 200 OK - > “A requisição foi bem-sucedida.”
+Controller --> UI : HTTP 200 OK (DockDTO)
+deactivate Controller
+activate UI
+UI --> Officer : success
+deactivate UI
+deactivate Officer
+
+@enduml

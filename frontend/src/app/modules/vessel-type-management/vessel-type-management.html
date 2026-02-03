@@ -1,0 +1,237 @@
+<div class="module-container">
+
+  <!-- HEADER -->
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-ship"></i> {{ t('vesselTypeManagement') }}</h2>
+      <p class="subtitle">{{ t('defineVesselClassifications') }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> {{ t('addNewVesselType') }}
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'name'"
+    (searchChange)="onSearchChange($event)">
+  </app-search-bar>
+
+  <!-- CREATE FORM -->
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>{{ t('createNewVesselType') }}</h3>
+
+      <form (ngSubmit)="createVesselType()">
+        <div class="form-grid">
+
+          <!-- Name -->
+          <div class="form-group">
+            <label>{{ t('name') }} *</label>
+            <input type="text" [(ngModel)]="newVesselType.name" name="createName" required />
+          </div>
+
+          <!-- Category -->
+          <div class="form-group">
+            <label>{{ t('category') }} *</label>
+            <select [(ngModel)]="newVesselType.category" name="createCategory" required>
+              @for (c of categoryTypes; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Capacity -->
+          <div class="form-group">
+            <label>{{ t('capacity') }} *</label>
+            <input type="number" [(ngModel)]="newVesselType.capacityValue" name="createCapacity" required />
+          </div>
+
+          <!-- Max Rows -->
+          <div class="form-group">
+            <label>{{ t('maxRows') }} *</label>
+            <input type="number" [(ngModel)]="newVesselType.maxRows" name="createMaxRows" required />
+          </div>
+
+          <!-- Max Bays -->
+          <div class="form-group">
+            <label>{{ t('maxBays') }} *</label>
+            <input type="number" [(ngModel)]="newVesselType.maxBays" name="createMaxBays" required />
+          </div>
+
+          <!-- Max Tiers -->
+          <div class="form-group">
+            <label>{{ t('maxTiers') }} *</label>
+            <input type="number" [(ngModel)]="newVesselType.maxTiers" name="createMaxTiers" required />
+          </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label>{{ t('description') }}</label>
+          <textarea [(ngModel)]="newVesselType.description" name="createDescription"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ t('create') }}</button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- EDIT FORM -->
+  @if (isEditing) {
+    <div class="create-form edit-mode">
+      <h3>{{ t('editVesselType') }}</h3>
+
+      <form (ngSubmit)="saveEdit()">
+        <div class="form-grid">
+
+          <!-- Name -->
+          <div class="form-group">
+            <label>{{ t('name') }} *</label>
+            <input type="text" [(ngModel)]="editingVesselType.name" name="editName" required />
+          </div>
+
+          <!-- Category -->
+          <div class="form-group">
+            <label>{{ t('category') }} *</label>
+            <select [(ngModel)]="editingVesselType.category" name="editCategory" required>
+              @for (c of categoryTypes; track c) {
+                <option [value]="c">{{ c }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- Capacity -->
+          <div class="form-group">
+            <label>{{ t('capacity') }} *</label>
+            <input type="number" [(ngModel)]="editingVesselType.capacityValue" name="editCapacity" required />
+          </div>
+
+          <!-- Max Rows -->
+          <div class="form-group">
+            <label>{{ t('maxRows') }} *</label>
+            <input type="number" [(ngModel)]="editingVesselType.maxRows" name="editMaxRows" required />
+          </div>
+
+          <!-- Max Bays -->
+          <div class="form-group">
+            <label>{{ t('maxBays') }} *</label>
+            <input type="number" [(ngModel)]="editingVesselType.maxBays" name="editMaxBays" required />
+          </div>
+
+          <!-- Max Tiers -->
+          <div class="form-group">
+            <label>{{ t('maxTiers') }} *</label>
+            <input type="number" [(ngModel)]="editingVesselType.maxTiers" name="editMaxTiers" required />
+          </div>
+
+        </div>
+
+        <!-- Description -->
+        <div class="form-group full-width">
+          <label>{{ t('description') }}</label>
+          <textarea [(ngModel)]="editingVesselType.description" name="editDescription"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> {{ t('saveChanges') }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="cancelEdit()">
+            <i class="fa fa-times"></i> {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- LIST OF VESSEL TYPES -->
+  <div class="vessel-types-list">
+
+    @if (isLoading) {
+      <div class="loading-state">
+        <p>{{ t('loadingVesselTypes') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && vesselTypes.length === 0) {
+      <div class="empty-state">
+        <p>{{ t('noVesselTypesFound') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && vesselTypes.length > 0) {
+      <div class="vessel-types-grid">
+
+        @for (v of vesselTypes; track v.uniqueIdentifier) {
+          <div class="vessel-type-card">
+
+            <div class="card-header">
+
+              <div class="type-icon">
+                <i class="fa fa-ship"></i>
+              </div>
+
+              <div class="type-info">
+                <h3>{{ v.name }}</h3>
+                <span class="type-code">{{ v.category }}</span>
+              </div>
+
+            </div>
+
+            <div class="card-body">
+
+              <div class="constraints">
+                <div class="constraint-item">
+                  <i class="fa fa-box"></i>
+                  <span>{{ t('capacity') }}: {{ v.capacityValue }}</span>
+                </div>
+
+                <div class="constraint-item">
+                  <i class="fa fa-th-large"></i>
+                  <span>{{ t('rows') }}: {{ v.maxRows }}</span>
+                </div>
+
+                <div class="constraint-item">
+                  <i class="fa fa-columns"></i>
+                  <span>{{ t('bays') }}: {{ v.maxBays }}</span>
+                </div>
+
+                <div class="constraint-item">
+                  <i class="fa fa-layer-group"></i>
+                  <span>{{ t('tiers') }}: {{ v.maxTiers }}</span>
+                </div>
+              </div>
+
+              @if (v.description) {
+                <p class="description">{{ v.description }}</p>
+              }
+
+            </div>
+
+            <div class="card-actions">
+              <button class="btn btn-edit" (click)="startEditing(v)">
+                {{ t('edit') }}
+              </button>
+
+              <button class="btn btn-delete" (click)="deleteVesselType(v.uniqueIdentifier)">
+                {{ t('delete') }}
+              </button>
+            </div>
+
+          </div>
+        }
+
+
+      </div>
+    }
+  </div>
+
+</div>

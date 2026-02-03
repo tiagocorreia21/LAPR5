@@ -1,0 +1,13 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator", "Port manager")
+System(oem, "OEM Module", "Operations & Execution Management")
+
+operator -> oem : 1. view missing VVNs grouped by date
+oem -> operator : 2. display VVNs without plans + stats
+operator -> oem : 3. select algorithm & trigger regeneration
+oem -> operator : 4. warning modal (confirm overwrite)
+operator -> oem : 5. confirm regeneration with author
+oem -> operator : 6. plans regenerated with metadata
+@enduml

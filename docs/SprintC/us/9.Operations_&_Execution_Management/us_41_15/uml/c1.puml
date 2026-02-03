@@ -1,0 +1,20 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator", "LogisticsUser")
+System(oem, "OEM Module", "Manage complementary tasks and categories with two-tab interface and inline editing")
+System_Ext(sos, "VVE Module (SOS)", "Provides Vessel Visit Episode reference data")
+
+' Relationships - Tasks Tab
+operator -> oem : view tasks list with BLOCKING badge highlighting
+operator -> oem : create new task (form with category, team, mode, status, VVE, timestamps)
+operator -> oem : inline edit task (click edit icon, modify fields, save/cancel)
+operator -> oem : delete task (with confirmation dialog)
+operator -> oem : search/filter tasks (identifier, team, VVE, status, mode)
+
+' Relationships - Categories Tab
+operator -> oem : switch to categories tab
+operator -> oem : create/edit/delete categories (identifier, name, description, duration)
+operator -> oem : search categories (identifier, name)
+
+@enduml

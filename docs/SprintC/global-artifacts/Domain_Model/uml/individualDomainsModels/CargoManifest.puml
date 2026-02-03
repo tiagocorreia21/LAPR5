@@ -1,0 +1,41 @@
+﻿@startuml
+
+title Cargo Manifest DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+ package "Cargo Manifest" <<aggregate>> {
+ 
+   enum ManifestType {
+     UNLOADING
+     LOADING
+   }
+ 
+   class CargoManifest <<Aggregate>> <<Root>> {
+     - manifestId: Identity
+     - type: ManifestType
+     - declaredTEU: Integer
+   }
+ 
+   class ManifestEntry <<entity>> {
+     - containerId: String
+ '    - bay: Integer
+ '    - row: Integer
+ '    - tier: Integer
+     - cargoType: CargoType
+     - destination: String
+   }
+ 
+   VesselVisitNotification --> "0..*" CargoManifest : includes
+   CargoManifest --> "0..*" ManifestEntry : lists
+   CargoManifest --> "1..2"ManifestType
+ }
+
+ 
+ @enduml

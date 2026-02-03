@@ -1,0 +1,60 @@
+﻿@startuml
+
+title Resources DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Resources" <<aggregate>> {
+  enum ResourceType {
+    STS_CRANE
+    YARD_CRANE
+    TRUCK
+    TRACTOR
+  }
+  enum ResourceStatus {
+    AVAILABLE
+    UNAVAILABLE
+    MAINTENANCE
+    OUT_OF_SERVICE
+  }
+
+
+  class Resource <<Aggregate>> <<Root>> {
+    - resourceId: Identity
+    - description: String
+  }
+
+  class OperationalWeeklyWindow <<value>> {
+    - monday: TimeRange
+    - tuesday: TimeRange
+    - wednesday: TimeRange
+    - thursday: TimeRange
+    - friday: TimeRange
+    - saturday: TimeRange
+    - sunday: TimeRange
+  }
+    class OperationalCapacity <<value>> {
+    operationalCapacity: String  ' numeric or descriptive (e.g. containers/hour)
+    }
+
+  class TimeRange <<value>> {
+    - start: Time
+    - end: Time
+  }
+
+  Resource --> "0..*" OperationalWeeklyWindow : has
+  Resource --> "1" OperationalCapacity : has
+  Resource --> "1" ResourceStatus : has
+  Resource --> "1" ResourceType : has
+
+  OperationalWeeklyWindow --> "0..*" TimeRange : has
+
+}
+ 
+ @enduml

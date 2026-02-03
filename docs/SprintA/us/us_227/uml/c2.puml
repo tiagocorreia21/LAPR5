@@ -1,0 +1,20 @@
+﻿@startuml
+left to right direction
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+' Define the actor
+Person(officer, "Port Authority Officer", "Makes decisions on vessel visit requests.")
+
+' Define the system boundary and its containers
+System_Boundary(system, "Port Management System") {
+    Container(ui, "UI", "Web", "Displays pending notifications and captures the officer's decision.")
+    Container(backend, "Backend Application", "C# ASP.NET Core", "Handles business logic for approving/rejecting visits and creating audit logs.")
+    ContainerDb(db, "Database", "Docker + PostgreSQL", "Stores vessel visit data, status, and the audit trail for all decisions.")
+}
+
+' Define the relationships between the actor and containers
+Rel(officer, ui, "1. Reviews pending notifications and submits decision")
+Rel(ui, backend, "2.  REST API calls (reject/approve)")
+Rel(backend, db, "3. Reads visit data, updates status, and writes to the audit log")
+
+@enduml

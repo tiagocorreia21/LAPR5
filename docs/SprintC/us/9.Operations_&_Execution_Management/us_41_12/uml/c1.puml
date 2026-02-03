@@ -1,0 +1,12 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator", "PortUser")
+System(system, "Port Management System")
+
+operator -> system : 1. request generation of operation plans
+system -> operator : 2. display generated plans
+operator -> system : 3. submit confirmation
+system -> operator : 4. confirms plans were stored
+
+@enduml

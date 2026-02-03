@@ -1,0 +1,103 @@
+import express from 'express';
+import bodyParser from 'body-parser';
+import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import routes from '../api';
+import config from '../../config';
+import { swaggerSpec } from '../config/swagger';
+
+export default ({ app }: { app: express.Application }) => {
+  /**
+   * Health Check endpoints
+   * @TODO Explain why they are here
+   */
+  app.get('/status', (req, res) => {
+    res.status(200).end();
+  });
+  app.head('/status', (req, res) => {
+    res.status(200).end();
+  });
+
+  // Useful if you're behind a reverse proxy (Heroku, Bluemix, AWS ELB, Nginx, etc)
+  // It shows the real origin IP in the heroku or Cloudwatch logs
+  app.enable('trust proxy');
+
+  // The magic package that prevents frontend developers going nuts
+  // Alternate description:
+  // Enable Cross Origin Resource Sharing to all origins by default
+  app.use(cors());
+
+  // Some sauce that always add since 2014
+  // "Lets you use HTTP verbs such as PUT or DELETE in places where the client doesn't support it."
+  // Maybe not needed anymore ?
+  app.use(require('method-override')());
+
+  // Middleware that transforms the raw string of req.body into json
+  app.use(bodyParser.json());
+
+  // Swagger JSON spec endpoint with no-cache headers
+  app.get('/api-docs.json', (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.send(swaggerSpec);
+  });
+
+  // Swagger UI setup with cache disabled
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+    explorer: true,
+    customCss: '.swagger-ui .topbar { display: none }',
+    customSiteTitle: 'OEM API Documentation',
+    swaggerOptions: {
+      persistAuthorization: false,
+      displayRequestDuration: true,
+    }
+  }));
+
+  // Load API routes
+  app.use(config.api.prefix, routes());
+
+
+
+  /// catch 404 and forward to error handler
+  app.use((req, res, next) => {
+    const err = new Error('Not Found');
+    err['status'] = 404;
+    next(err);
+  });
+
+  /// error handlers
+
+  // Celebrate validation error handler
+  app.use((err, req, res, next) => {
+    if (err.joi) {
+      // Joi validation error from celebrate
+      return res.status(400).json({
+        error: err.joi.message || 'Validation failed'
+      });
+    }
+    next(err);
+  });
+
+  app.use((err, req, res, next) => {
+    /**
+     * Handle 401 thrown by express-jwt library
+     */
+    if (err.name === 'UnauthorizedError') {
+      return res
+        .status(err.status)
+        .send({ message: err.message })
+        .end();
+    }
+    return next(err);
+  });
+  app.use((err, req, res, next) => {
+    res.status(err.status || 500);
+    res.json({
+      errors: {
+        message: err.message,
+      },
+    });
+  });
+};

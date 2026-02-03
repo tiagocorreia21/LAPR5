@@ -1,0 +1,49 @@
+﻿@startuml
+
+title Storage DDD
+
+top to bottom direction
+
+ ' Define um novo estereótipo com cor personalizada
+ skinparam class {
+   BackgroundColor<<Shared Reference>> #FFDBBB
+   BorderColor<<Shared Reference>> #000000
+ }
+ 
+package "Storage" <<aggregate>> {
+
+
+    class name <<Shared Reference>>
+    class location <<Shared Reference>>
+
+
+  class StorageArea <<Aggregate>> <<Root>> {
+    - storageId: Identity
+    - type: StorageType
+    - location: String
+    - maxCapacity: Integer
+    - currentOccupancy: Integer
+  }
+
+  class Yard <<Entity>> {
+    - yardId: Identity
+  }
+
+  class Warehouse <<Entity>> {
+    - warehouseId: Identity
+  }
+
+
+
+  StorageArea <|-- Yard
+  Yard "1" --* "1" name
+  Yard "1" --* "1" location
+
+  StorageArea <|-- Warehouse
+  Warehouse "1" --* "1" name
+  Warehouse "1" --* "1" location
+
+
+}
+ 
+ @enduml

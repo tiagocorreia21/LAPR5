@@ -1,0 +1,11 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator", "User responsible for monitoring and managing port operations")
+System(system, "Port Management System", "Manages vessel visits, incidents, and port operations")
+
+Rel(operator, system, "Records and manages incidents", "HTTPS")
+Rel(operator, system, "Views active incidents", "HTTPS")
+Rel(operator, system, "Filters incidents by vessel/date/severity", "HTTPS")
+
+@enduml

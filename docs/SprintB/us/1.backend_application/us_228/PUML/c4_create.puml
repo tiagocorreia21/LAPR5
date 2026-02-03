@@ -1,0 +1,60 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Shipping Agent Representative" as Operator
+participant "UI" as UI
+participant "VisitNotificationController" as Controller
+participant "VisitNotificationService" as Service
+participant "VisitNotificationRepository" as Repo
+
+== Create VisitNotification ==
+activate Operator
+Operator -> UI : HTTP Request /VisitNotification (VisitNotificationDTO)
+activate UI
+
+UI -> Controller : createVisitNotification(dto)
+deactivate UI
+activate Controller
+
+Controller -> Service : createVisitNotification(dto)
+deactivate Controller
+activate Service
+
+== Validate, persist ==
+Service -> Service : validate(dto)\n• VisitNotificationId \n • CrewInfo \n• VisitSatus \n• ETA \n• ETD \n• Volume
+
+Service -> Repo : existsByID(dto.ID)
+activate Repo
+Repo --> Service : false
+deactivate Repo
+
+Service -> Service : map DTO to VisitNotification entity
+
+Service -> Repo : save(VisitNotification)
+activate Repo
+Repo --> Service : VisitNotification saved
+deactivate Repo
+
+Service -> Service : associate VisitNotificationStatus
+
+Service -> Repo : saveAll(VisitNotification.VisitNotificationStatus)
+activate Repo
+Repo --> Service : saved
+deactivate Repo
+
+Service --> Controller : success(VisitNotificationDTO)
+deactivate Service
+activate Controller
+'HTTP 201 CREATED - > “O recurso foi criado com sucesso.”
+Controller --> UI : HTTP 201 Created (VisitNotificationDTO)
+deactivate Controller
+activate UI
+UI --> Operator : sucess 
+deactivate UI
+deactivate Operator
+
+@enduml

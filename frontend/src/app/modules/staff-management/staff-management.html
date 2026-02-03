@@ -1,0 +1,287 @@
+﻿<div class="module-container">
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-users"></i> {{ t('staffManagement') }}</h2>
+      <p class="subtitle">{{ t('registerAndManageStaff') }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-user-plus"></i> {{ t('registerNewStaff') }}
+    </button>
+  </div>
+
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>{{ t('registerNewStaffMember') }}</h3>
+      <form (ngSubmit)="createStaff()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="mecanographicNumber">{{ t('mecanographicNumber') }} *</label>
+            <input type="text" id="mecanographicNumber" [(ngModel)]="newStaff.mecanographicNumber" name="mecanographicNumber" placeholder="e.g., STF001" required>
+          </div>
+
+          <div class="form-group">
+            <label for="name">{{ t('fullName') }} *</label>
+            <input type="text" id="name" [(ngModel)]="newStaff.name" name="name" placeholder="e.g., John Doe" required>
+          </div>
+
+          <div class="form-group">
+            <label for="shortName">{{ t('shortName') }} *</label>
+            <input type="text" id="shortName" [(ngModel)]="newStaff.shortName" name="shortName" placeholder="e.g., J. Doe" required>
+          </div>
+
+          <div class="form-group">
+            <label for="email">{{ t('email') }} *</label>
+            <input type="email" id="email" [(ngModel)]="newStaff.email" name="email" placeholder="e.g., john.doe@port.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">{{ t('phone') }} *</label>
+            <input type="tel" id="phone" [(ngModel)]="newStaff.phone" name="phone" placeholder="e.g., +351 123 456 789" required>
+          </div>
+
+          <div class="form-group">
+            <label for="status">{{ t('status') }} *</label>
+            <select id="status" [(ngModel)]="newStaff.status" name="status" required>
+              <option value="">{{ t('selectStatus') }}</option>
+              <option value="AVAILABLE">{{ t('available') }}</option>
+              <option value="UNAVAILABLE">{{ t('unavailable') }}</option>
+              <option value="ASSIGNED">{{ t('assigned') }}</option>
+              <option value="TRAINING">{{ t('training') }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> {{ t('registerStaff') }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- New Search Bar Component -->
+  <app-search-bar
+    [filters]="searchFilters"
+    [defaultFilterKey]="'name'"
+    (searchChange)="onSearchChange($event)"
+  ></app-search-bar>
+
+  <div class="staff-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>{{ t('loadingStaff') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && staff.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-users"></i>
+        <p>{{ t('noStaffRegistered') }}</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-user-plus"></i> {{ t('registerFirstStaff') }}
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && staff.length > 0) {
+      <div class="staff-grid">
+        @for (member of filteredStaff; track member.mecanographicNumber) {
+          <div class="staff-card">
+            <div class="card-header">
+              <div class="staff-icon">
+                <i class="fa fa-user"></i>
+              </div>
+              <div class="staff-info">
+                <h3>{{ member.name }}</h3>
+                <div class="staff-meta">
+                  <span class="staff-number">{{ member.mecanographicNumber }}</span>
+                  <span class="staff-status" [ngClass]="getStatusClass(member.status)">{{ member.status }}</span>
+                </div>
+              </div>
+            </div>
+
+            @if (editingStaffId !== member.mecanographicNumber) {
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <i class="fa fa-id-badge"></i>
+                    <div>
+                      <span class="label">{{ t('shortName') }}</span>
+                      <span class="value">{{ member.shortName }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-envelope"></i>
+                    <div>
+                      <span class="label">{{ t('email') }}</span>
+                      <span class="value">{{ member.email }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-phone"></i>
+                    <div>
+                      <span class="label">{{ t('phone') }}</span>
+                      <span class="value">{{ member.phone }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-certificate"></i>
+                    <div>
+                      <span class="label">{{ t('status') }}</span>
+                      <span class="value">{{ member.status }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-certificate"></i>
+                    <div>
+                      <span class="label">{{ t('qualificationsCount') }}</span>
+                      <span class="value">{{ member.qualifications?.length || 0 }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-edit btn-sm" (click)="editStaff(member)">
+                  <i class="fa fa-edit"></i> {{ t('edit') }}
+                </button>
+                <button class="btn btn-delete btn-sm" (click)="deleteStaff(member.mecanographicNumber!, member.name)">
+                  <i class="fa fa-trash"></i> {{ t('delete') }}
+                </button>
+              </div>
+            }
+
+            @if (editingStaffId === member.mecanographicNumber) {
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <i class="fa fa-user"></i>
+                    <div>
+                      <span class="label">{{ t('fullName') }}</span>
+                      <input type="text" [(ngModel)]="member.name" name="name" [ngModelOptions]="{standalone: true}" class="value-input">
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-id-badge"></i>
+                    <div>
+                      <span class="label">{{ t('shortName') }}</span>
+                      <input type="text" [(ngModel)]="member.shortName" name="shortName" [ngModelOptions]="{standalone: true}" class="value-input">
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-envelope"></i>
+                    <div>
+                      <span class="label">{{ t('email') }}</span>
+                      <input type="email" [(ngModel)]="member.email" name="email" [ngModelOptions]="{standalone: true}" class="value-input">
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-phone"></i>
+                    <div>
+                      <span class="label">{{ t('phone') }}</span>
+                      <input type="tel" [(ngModel)]="member.phone" name="phone" [ngModelOptions]="{standalone: true}" class="value-input">
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-certificate"></i>
+                    <div>
+                      <span class="label">{{ t('status') }}</span>
+                      <select [(ngModel)]="member.status" name="status" [ngModelOptions]="{standalone: true}" class="value-input">
+                        <option value="AVAILABLE">{{ t('available') }}</option>
+                        <option value="UNAVAILABLE">{{ t('unavailable') }}</option>
+                        <option value="ASSIGNED">{{ t('assigned') }}</option>
+                        <option value="TRAINING">{{ t('training') }}</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Qualifications Management Button -->
+              <div class="qualifications-management">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="openQualificationsModal(member)">
+                  <i class="fa fa-certificate"></i> Manage Qualifications
+                </button>
+                <span class="qual-count">
+                  <i class="fa fa-certificate"></i> {{ member.qualifications?.length || 0 }} assigned
+                </span>
+              </div>
+
+              <div class="card-actions">
+                <button type="button" class="btn btn-primary btn-sm" (click)="saveStaff(member)">
+                  <i class="fa fa-save"></i> {{ t('save') }}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" (click)="cancelEdit()">
+                  <i class="fa fa-times"></i> {{ t('cancel') }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Qualifications Modal -->
+  @if (showQualificationsModal && selectedStaffForQuals) {
+    <div class="modal-overlay" (click)="closeQualificationsModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3><i class="fa fa-certificate"></i> Manage Qualifications: {{ selectedStaffForQuals.name }}</h3>
+          <button type="button" class="close-btn" (click)="closeQualificationsModal()">
+            <i class="fa fa-times"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Current Qualifications -->
+          <div class="qualifications-section">
+            <h4>Assigned Qualifications</h4>
+            @if (selectedStaffForQuals.qualifications && selectedStaffForQuals.qualifications.length > 0) {
+              <div class="qual-list">
+                @for (qualCode of selectedStaffForQuals.qualifications; track qualCode) {
+                  <div class="qual-item assigned">
+                    <span class="qual-code">{{ qualCode }}</span>
+                    <button type="button" class="btn-x" (click)="removeQualificationFromStaff(selectedStaffForQuals!.mecanographicNumber!, qualCode)" title="Remove qualification">
+                      <i class="fa fa-times"></i>
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty-message">No qualifications assigned</p>
+            }
+          </div>
+
+          <!-- Available Qualifications -->
+          <div class="qualifications-section">
+            <h4>Available Qualifications</h4>
+            <div class="qual-list">
+              @for (qual of qualifications; track qual.code) {
+                @if (!hasQualification(selectedStaffForQuals!.mecanographicNumber!, qual.code!)) {
+                  <div class="qual-item available">
+                    <span class="qual-designation">{{ qual.code }} - {{ qual.designation }}</span>
+                    <button type="button" class="btn btn-add" (click)="addQualificationToStaff(selectedStaffForQuals!.mecanographicNumber!, qual.code!)">
+                      <i class="fa fa-plus"></i> Add
+                    </button>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" (click)="closeQualificationsModal()">
+            <i class="fa fa-check"></i> Done
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

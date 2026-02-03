@@ -1,0 +1,34 @@
+﻿@startuml
+
+left to right direction
+
+actor PortAuthority as pa
+
+'2.2.1
+pa --> (UC01: Create vessel types)
+pa --> (UC02: Update vessel types)
+
+'2.2.2
+pa --> (UC03: Create vessel record)
+pa --> (UC04: Update vessel record)
+
+'2.2.3
+pa --> (UC05: Register dock)
+pa --> (UC06: Update dock)
+
+'2.2.4
+pa --> (UC07: Register storage area)
+pa --> (UC08: Update storage area)
+
+'2.2.5
+pa --> (UC09: Register shipping agent organization)
+
+'2.2.6
+pa --> (UC10: Register representative shipping agent organization)
+pa --> (UC11: Update representative shipping agent organization)
+pa --> (UC12: Deactivate representative shipping agent organization)
+
+'2.2.7
+pa --> (UC13: Review vessel visit notification)
+
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+
+actor "System User" as User
+
+rectangle "Shipping App (SPA)\nFrontend + Backend" as SPA
+rectangle "Auth Provider" as Auth
+rectangle "Backend API" as API
+rectangle "Database" as DB
+
+User --> SPA : use UC_43 pages/forms
+SPA --> Auth : authenticate / authorize
+SPA --> API : HTTP/JSON calls
+API --> DB : persist/retrieve
+
+@enduml

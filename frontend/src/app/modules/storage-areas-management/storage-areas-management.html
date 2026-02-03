@@ -1,0 +1,268 @@
+<div class="module-container">
+  <div class="module-header">
+    <div class="header-content">
+      <h2><i class="fa fa-warehouse"></i> {{ t('storageAreasManagement') }}</h2>
+      <p class="subtitle">{{ t('registerAndManageStorageAreas') }}</p>
+    </div>
+    <button class="btn btn-primary" (click)="showCreateForm = !showCreateForm">
+      <i class="fa fa-plus"></i> {{ t('registerNewStorageArea') }}
+    </button>
+  </div>
+
+  @if (showCreateForm) {
+    <div class="create-form">
+      <h3>{{ t('registerNewStorageArea') }}</h3>
+      <form (ngSubmit)="createStorageArea()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="type">{{ t('storageType') }} *</label>
+            <select id="type" [(ngModel)]="newStorageArea.type" name="type" required>
+              <option value="">{{ t('selectType') }}</option>
+              <option *ngFor="let type of storageTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="name">{{ t('name') }} *</label>
+            <input type="text" id="name" [(ngModel)]="newStorageArea.name" name="name" placeholder="e.g., Central Warehouse" required>
+          </div>
+
+          <div class="form-group">
+            <label for="location">{{ t('location') }} *</label>
+            <input type="text" id="location" [(ngModel)]="newStorageArea.location" name="location" placeholder="e.g., Pier 1, Section A" required>
+          </div>
+
+          <div class="form-group">
+            <label for="capacity">{{ t('capacity') }} (m³) *</label>
+            <input type="number" id="capacity" [(ngModel)]="newStorageArea.maxCapacity" name="capacity" placeholder="e.g., 5000" required min="0">
+          </div>
+
+          <div class="form-group">
+            <label for="occupancy">{{ t('currentOccupancy') }} (m³)</label>
+            <input type="number" id="occupancy" [(ngModel)]="newStorageArea.currentOccupancy" name="occupancy" placeholder="e.g., 3200" min="0">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> {{ t('registerStorageArea') }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showCreateForm = false; resetForm()">
+            <i class="fa fa-times"></i> {{ t('cancel') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <app-search-bar
+    [filters]="searchFilters"
+    (searchChange)="onSearchChange($event)">
+  </app-search-bar>
+
+  <div class="storage-list">
+    @if (isLoading) {
+      <div class="loading-state">
+        <i class="fa fa-spinner fa-spin"></i>
+        <p>{{ t('loadingStorageAreas') }}</p>
+      </div>
+    }
+
+    @if (!isLoading && storageAreas.length === 0) {
+      <div class="empty-state">
+        <i class="fa fa-warehouse"></i>
+        <p>{{ t('noStorageAreasRegistered') }}</p>
+        <button class="btn btn-primary btn-sm" (click)="showCreateForm = true">
+          <i class="fa fa-plus"></i> {{ t('registerFirstStorageArea') }}
+        </button>
+      </div>
+    }
+
+    @if (!isLoading && filteredAreas.length > 0) {
+      <div class="storage-grid">
+        @for (area of filteredAreas; track area.id) {
+          <div class="storage-card">
+            <div class="card-header">
+              <div class="area-icon" [ngClass]="'type-' + area.type.toLowerCase()">
+                <i [class]="'fa ' + getTypeIcon(area.type || '')"></i>
+              </div>
+              <div class="area-info">
+                <h3>{{ area.name }}</h3>
+                <div class="area-meta">
+                  <span class="area-location">{{ area.location }}</span>
+                </div>
+              </div>
+            </div>
+
+            @if (editingAreaId !== area.id) {
+              <div class="card-body">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <i class="fa fa-map-marker"></i>
+                    <div>
+                      <span class="label">{{ t('location') }}</span>
+                      <span class="value">{{ area.location }}</span>
+                    </div>
+                  </div>
+                  <div class="info-item">
+                    <i class="fa fa-box"></i>
+                    <div>
+                      <span class="label">{{ t('capacity') }}</span>
+                      <span class="value">{{ area.maxCapacity | number }} m³</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="occupancy-section">
+                  <div class="occupancy-header">
+                    <span class="label">{{ t('occupancy') }}</span>
+                    <span class="percentage" [ngClass]="getOccupancyClass(getOccupancyPercentage(area.currentOccupancy || 0, area.maxCapacity || 0))">
+                      {{ getOccupancyPercentage(area.currentOccupancy || 0, area.maxCapacity || 0) }}%
+                    </span>
+                  </div>
+                  <div class="occupancy-bar" [ngClass]="getOccupancyClass(getOccupancyPercentage(area.currentOccupancy || 0, area.maxCapacity || 0))">
+                    <div class="occupancy-fill" [style.width.%]="getOccupancyPercentage(area.currentOccupancy || 0, area.maxCapacity || 0)"></div>
+                  </div>
+                  <div class="capacity-info">
+                    <span class="occupancy-value">{{ (area.currentOccupancy || 0) | number }} / {{ (area.maxCapacity || 0) | number }} m³</span>
+                  </div>
+                </div>
+
+                @if (area.dockDistances && area.dockDistances.length > 0) {
+                  <div class="docks-section">
+                    <h4>{{ t('assignedDocks') }}</h4>
+                    <div class="docks-list">
+                      @for (dock of area.dockDistances; track dock.dockId) {
+                        <span class="dock-badge">
+                          <i class="fa fa-anchor"></i> {{ getDockName(dock.dockId) }} ({{ dock.distanceInMeters }}m)
+                        </span>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <div class="docks-management">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="openDocksModal(area); $event.stopPropagation()">
+                    <i class="fa fa-anchor"></i> {{ t('manageDocks') }}
+                  </button>
+                  <span class="dock-count">
+                    <i class="fa fa-anchor"></i> {{ area.servedDockIds?.length || 0 }} {{ t('assigned') }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-edit btn-sm" (click)="editStorageArea(area)">
+                  <i class="fa fa-edit"></i> {{ t('edit') }}
+                </button>
+                <button class="btn btn-delete btn-sm" (click)="deleteStorageArea(area.id!, area.name || 'Unknown')">
+                  <i class="fa fa-trash"></i> {{ t('delete') }}
+                </button>
+              </div>
+            }
+
+            @if (editingAreaId === area.id) {
+              <div class="card-body-edit">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>{{ t('name') }} *</label>
+                    <input type="text" [(ngModel)]="area.name" name="name" [ngModelOptions]="{standalone: true}">
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t('location') }} *</label>
+                    <input type="text" [(ngModel)]="area.location" name="location" [ngModelOptions]="{standalone: true}">
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t('capacity') }} (m³) *</label>
+                    <input type="number" [(ngModel)]="area.maxCapacity" name="capacity" [ngModelOptions]="{standalone: true}" min="0">
+                  </div>
+                  <div class="form-group">
+                    <label>{{ t('currentOccupancy') }} (m³)</label>
+                    <input type="number" [(ngModel)]="area.currentOccupancy" name="occupancy" [ngModelOptions]="{standalone: true}" min="0">
+                  </div>
+                </div>
+              </div>
+
+              <div class="docks-management">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="openDocksModal(area); $event.stopPropagation()">
+                  <i class="fa fa-anchor"></i> {{ t('manageDocks') }}
+                </button>
+                <span class="dock-count">
+                  <i class="fa fa-anchor"></i> {{ area.servedDockIds?.length || 0 }} {{ t('assigned') }}
+                </span>
+              </div>
+
+              <div class="card-actions">
+                <button class="btn btn-primary btn-sm" (click)="saveStorageArea(area); $event.stopPropagation()">
+                  <i class="fa fa-save"></i> {{ t('save') }}
+                </button>
+                <button class="btn btn-secondary btn-sm" (click)="cancelEdit()">
+                  <i class="fa fa-times"></i> {{ t('cancel') }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Docks Assignment Modal -->
+<!-- Debug: showDocksModal = {{ showDocksModal }}, selectedAreaForDocks = {{ selectedAreaForDocks?.id || 'null' }} -->
+@if (showDocksModal && selectedAreaForDocks) {
+  <div class="modal-overlay" (click)="closeDocksModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3><i class="fa fa-anchor"></i> {{ t('manageDocks') }}: {{ selectedAreaForDocks.name }}</h3>
+        <button type="button" class="close-btn" (click)="closeDocksModal()">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Assigned Docks Section -->
+        <div class="qualifications-section">
+          <h4>{{ t('assignedDocks') }}</h4>
+          @if (selectedAreaForDocks.servedDockIds && selectedAreaForDocks.servedDockIds.length > 0) {
+            <div class="qual-list">
+              @for (dockId of selectedAreaForDocks.servedDockIds; track dockId) {
+                <div class="qual-item assigned">
+                  <span class="qual-designation">{{ getDockName(dockId) }}</span>
+                  <button type="button" class="btn-x" (click)="removeDockFromStorageArea(selectedAreaForDocks.id, dockId)" title="{{ t('remove') }}">
+                    <i class="fa fa-times"></i>
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="empty-message">{{ t('noDocksAssigned') }}</p>
+          }
+        </div>
+
+        <!-- Available Docks Section -->
+        <div class="qualifications-section">
+          <h4>{{ t('availableDocks') }}</h4>
+          <div class="qual-list">
+            @for (dock of docks; track dock.id) {
+              @if (!hasDock(selectedAreaForDocks.id, dock.id)) {
+                <div class="qual-item available">
+                  <span class="qual-designation">{{ dock.name }}</span>
+                  <button type="button" class="btn btn-add" (click)="addDockToStorageArea(selectedAreaForDocks.id, dock.id)">
+                    <i class="fa fa-plus"></i> {{ t('add') }}
+                  </button>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" (click)="closeDocksModal()">
+          <i class="fa fa-check"></i> {{ t('done') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

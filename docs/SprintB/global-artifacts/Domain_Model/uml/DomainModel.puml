@@ -1,0 +1,117 @@
+@startuml
+
+title DOMAIN MODEL
+
+class VesselVisitNotification {
+    status: VisitStatus
+    reasonForRejection
+}
+
+class CargoManifest {
+    type: ManifestType
+}
+
+class Container {
+    cargoType
+    destination
+    position
+}
+
+class Vessel {
+    imo
+    vesselName
+    operator
+}
+
+class VesselType {
+    name
+    description
+    capacityInTEU
+    constraints
+}
+
+class Dock {
+    name
+    location
+    dockside
+}
+
+class StorageArea {
+    type: StorageType
+    location
+    maxCapacity
+    currentOccupancy
+}
+'class YARD {
+''  perguntar e discutir melhor
+'}
+'class WAREHOUSE{
+''  perguntar e discutir melhor
+'}
+
+class ShippingAgentOrganization {
+    legalName
+    address
+    taxNumber
+}
+
+class ShippingAgent {
+    name
+    taxNumber
+    email
+    phone
+}
+
+class Resource {
+    description
+    status: ResourceStatus
+    operationalCapacity
+}
+
+class OperatingStaff {
+    shortName
+    status: StaffStatus
+    operationalWindow
+}
+
+class Qualification {
+    name
+}
+
+class DockType {
+    size
+    sts
+}
+
+class Operation {
+    
+}
+
+Operation "*" --> "1" Resource :coordinates
+Dock "*" --> "1" DockType : has
+
+OperatingStaff "1" -> "1...*"Qualification: has
+
+VesselVisitNotification -> "1" Vessel: has
+VesselVisitNotification --> Dock: has
+VesselVisitNotification "*" <-- "1" ShippingAgent : submits
+
+Resource "*" -->  "*" Dock : contains
+Resource --> StorageArea : contains
+Resource --> OperatingStaff : contains
+
+'StorageArea --> YARD: is a
+'StorageArea --> WAREHOUSE: is a
+
+VesselVisitNotification "1" <-- "1" CargoManifest : Loading
+VesselVisitNotification "1" <-- "1" CargoManifest : Unloading
+CargoManifest "1" --> "1...*" Container : contains
+
+ShippingAgentOrganization "1" <-- "1..*" ShippingAgent : part of
+
+Dock "1" --> "1..*" VesselType : have
+'StorageArea --> Dock
+
+Vessel"1..*" --> "1" VesselType : has
+
+@enduml

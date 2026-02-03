@@ -1,0 +1,10 @@
+﻿@startuml
+
+left to right direction
+
+actor Administrator as a
+
+'3.2.5
+a --> (UC49: I want to assign or update the internal roles of a given user)
+
+@enduml

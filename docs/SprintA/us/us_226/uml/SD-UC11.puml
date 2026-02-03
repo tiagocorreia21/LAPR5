@@ -1,0 +1,105 @@
+﻿@startuml
+
+autonumber
+
+title US226 UC11 Sequence Diagram
+
+participant SARController as controller
+participant SARService as service
+participant SARDTO as dto
+participant SARMapper as mapper
+participant SARRepository as repo
+participant SAR as sar
+database db
+    
+-> controller: POST /SARDTO {SARDTO data}
+
+activate controller
+
+controller -> service: existsById(SARDTO.id)
+
+deactivate controller
+
+activate service
+
+service -> repo: existsById(SARDTO.id)
+
+activate repo
+
+repo -> db: existsById(id)
+
+activate db
+
+db -> repo: exists? (true/false)
+
+deactivate db
+
+alt (exists)
+    repo --> service: returns true
+    service --> controller: continue (exists)
+    activate controller
+else (not found)
+    repo --> service: returns false
+    deactivate repo
+    service --> controller: returns error 404 / not found
+    deactivate service
+end
+
+controller -> service: update(SARDTO)
+
+deactivate controller
+
+activate service
+
+alt (validation)
+    service -> service: validate(sar)
+else (validation fails)
+    service -> service: validate(sar)
+    service -> controller: invalid attribute
+end
+
+service -> mapper: mapToSar(SARDTO)
+
+deactivate service
+
+activate mapper
+
+mapper --> sar**: <<update>>
+
+mapper --> service: returns sar
+
+activate service
+
+service -> repo: update(SAR)
+
+activate repo
+
+repo -> db: update sar
+
+activate db
+
+repo <-- db: returns sar
+
+deactivate db
+
+repo --> service: returns sar
+
+deactivate repo
+
+service -> mapper: mapToDTO(SARDTO)
+
+mapper --> service: returns SARDTO
+
+deactivate mapper
+
+service --> controller: returns sarDTO
+
+deactivate service
+
+activate controller
+
+<-- controller: returns success message
+
+deactivate controller
+
+@enduml

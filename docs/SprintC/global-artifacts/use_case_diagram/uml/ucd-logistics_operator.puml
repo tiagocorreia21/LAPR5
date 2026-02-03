@@ -1,0 +1,32 @@
+﻿@startuml
+
+left to right direction
+
+actor LogisticsOperator as op
+
+'2.2.12
+op --> (UC21: Register physical resources)
+op --> (UC22: Update physical resources)
+op --> (UC23: Deactivate/Activate physical resources)
+
+'2.2.13
+op --> (UC24: Register qualification)
+op --> (UC25: Update qualification)
+
+'3.3.3
+op --> (UC52: I want to see vessels and major resources, e.g., ship-to-shore cranes, yard gantry cranes displayed in the 3D environment)
+
+'3.4.2
+op --> (UC56: I want to generate a daily schedule for the loading and unloading operations of vessels arriving at the port on a given day)
+
+'3.4.3
+op --> (UC57: I want the team to analyze the computational complexity of the scheduling algorithm)
+
+'3.4.4
+op --> (UC58: I want an alternative scheduling algorithm for the loading and unloading operations of vessels arriving at the port on a given day)
+
+'3.4.5
+op --> (UC59: I want the scheduling module to support the use of multiple cranes when a single-crane solution cannot eliminate vessel departure delays)
+
+
+@enduml

@@ -1,0 +1,100 @@
+﻿@startuml
+
+top to bottom direction
+
+skinparam package {
+  BackgroundColor #D6F0FF
+  BorderColor #1E90FF
+  FontStyle bold
+  RoundCorner 20
+}
+
+skinparam arrow {
+  Color #1E90FF
+  Thickness 2
+}
+
+title Implementation View - Level 3 (System APB)
+
+package "System APB" as System {
+
+    package Backend {
+
+         package "Infrastructure Layer (DataModel)" #A7E6FF {
+            package "Persistence" #C3F3FF
+            package "Backend Repositories" #C3F3FF
+            package "Data Models" #C3F3FF
+         }
+
+         package "Application Services Layer (Application)" #FFF5A7 {
+            package "Backend Services" #FFFACD
+            package "IServices" #FFFACD
+         }
+
+         package "Domain Layer (Domain)" #FFD6A7 {
+            package "Aggregates & Entities" #FFE0C2
+            package "Value Objects" #FFE0C2
+            package "DTOs" #FFE0C2
+            package "Mappers" #FFE0C2
+            package "Factory" #FFE0C2
+            package "IRepository" #FFE0C2
+         }
+
+         package "Web API" {
+            package "Backend Controllers"
+         }
+    }
+
+    package "Frontend" #FFE4E1 {
+        package "Pages"
+        package "Components" #FFD4D4
+        package "Frontend Services" #FFD4D4
+        package "Model"
+    }
+
+    package "Planning" #E6D9FF {
+        package "Planning Controllers" #F0E6FF
+        package "Planning Services" #F0E6FF
+        package "Planning Repositories" #F0E6FF
+    }
+
+    package "Data Base" {
+        package "DB"
+    }
+
+    "Backend Controllers" -down-> "Backend Services" : Invoke use cases
+
+    "Backend Services" .> "IServices" : Implements
+
+    "Backend Services" -down-> "Backend Repositories" : Access data via interfaces
+
+    "Backend Services" -right-> "Aggregates & Entities" : Use domain logic
+
+    "Backend Services" -right-> "DTOs" : Map data
+
+    "Backend Services" -> "Factory" : Uses
+
+    "Backend Services" -> "Mappers" : Uses
+
+    "Backend Repositories" -down-> "Persistence" : ORM / EF Core
+
+    "Backend Repositories" .up.|> "IRepository" : Implements
+
+    "Frontend Services" -down-> "Backend Controllers" : HTTP/REST API
+
+    "Pages" --> "Components" : Uses
+
+    "Components" --> "Frontend Services" : Calls
+
+    "Frontend Services" -> "Model"
+
+    "Planning Controllers" -> "Planning Services"
+
+    "Planning Services" -> "Planning Repositories"
+
+    "Planning Repositories" --> "DB"
+
+    "Backend Repositories" --> "DB"
+}
+
+@enduml

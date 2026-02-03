@@ -1,0 +1,48 @@
+@startuml
+actor "Logistics Operator" as Operator
+participant "Staff Management UI" as UI
+participant "StaffController" as Controller
+participant "StaffService" as Service
+participant "StaffRepository" as Repo
+participant "StaffAuditLog" as Audit
+
+== List and select staff to edit ==
+Operator -> UI : Open Staff Management
+UI -> Controller : listStaff(filter)
+Controller -> Service : listStaff(filter)
+Service -> Repo : search(filter)
+Repo --> Service : list<OperatingStaff>
+Service --> Controller : list<StaffMemberDTO>
+Controller --> UI : show list and ask for selection
+Operator -> UI : Select staff (mecanographicNumber)
+
+== Show details & request edit ==
+UI -> Controller : getStaff(mecanographicNumber)
+Controller -> Service : getStaff(mecanographicNumber)
+Service -> Repo : ofMecanographicNumber(mecanographicNumber)
+Repo --> Service : OperatingStaff
+Service --> Controller : StaffMemberDTO
+Controller --> UI : populate form (all fields except mecanographicNumber editable)
+Operator -> UI : Edit fields and submit changes
+UI -> Controller : submitEdit(mecanographicNumber, dto)
+Controller -> Service : updateStaff(mecanographicNumber, dto)
+
+== Validate, persist and audit ==
+Service -> Service : validate(dto)  ' includes operationalWindow/qualifications format checks
+alt validation ok
+    Service -> Repo : ofMecanographicNumber(mecanographicNumber)
+    Repo --> Service : OperatingStaff (current)
+    Service -> Service : applyChanges(except mecanographicNumber)
+    Service -> Repo : save(OperatingStaff)
+    Repo --> Service : saved
+    Service -> Audit : record(event: StaffUpdated, mecanographicNumber, operatorId, timestamp)
+    Audit --> Service : recorded
+    Service --> Controller : success(StaffMemberDTO)
+    Controller --> UI : show success and updated data
+else validation failed
+    Service --> Controller : error(validationErrors)
+    Controller --> UI : show validation errors
+end
+
+
+@enduml

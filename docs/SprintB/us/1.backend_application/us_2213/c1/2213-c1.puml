@@ -1,0 +1,12 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(operator, "Logistics Operator", "Role: PortUser with LOGISTICS_OPERATOR or ADMINISTRATOR")
+System(system, "Port Management System", "Manages port operations including staff, resources and qualifications")
+
+
+operator -> system : create / update / search qualifications
+system -> operator : display qualification data (code, name, metadata)
+operator -> system : assign qualification to staff/resource (precondition: qualification exists)
+
+@enduml

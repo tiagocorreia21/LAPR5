@@ -1,0 +1,59 @@
+﻿<div class="activation-container">
+  <div class="activation-card">
+    <!-- Loading State -->
+    <div class="activation-content" *ngIf="loading">
+      <div class="spinner-container">
+        <i class="fas fa-spinner fa-spin"></i>
+      </div>
+      <h2>Activating Your Account</h2>
+      <p>Please wait while we activate your account...</p>
+    </div>
+
+    <!-- Success State -->
+    <div class="activation-content success" *ngIf="!loading && success">
+      <div class="icon-container success-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <h2>Account Activated Successfully!</h2>
+      <p class="welcome-message">
+        Welcome, <strong>{{ userName }}</strong>!
+      </p>
+      <p class="role-info">
+        Your account has been activated with the role: <strong>{{ userRole }}</strong>
+      </p>
+      <p class="redirect-info">
+        <i class="fas fa-info-circle"></i>
+        You will be redirected to your dashboard in a moment...
+      </p>
+      <button class="btn btn-primary" (click)="goToDashboard()">
+        <i class="fas fa-arrow-right"></i> Go to Dashboard Now
+      </button>
+    </div>
+
+    <!-- Error State -->
+    <div class="activation-content error" *ngIf="!loading && !success && error">
+      <div class="icon-container error-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+      </div>
+      <h2>Activation Failed</h2>
+      <p class="error-message">{{ error }}</p>
+      <div class="error-actions">
+        <button class="btn btn-primary" (click)="activateAccount()">
+          <i class="fas fa-redo"></i> Try Again
+        </button>
+        <button class="btn btn-secondary" (click)="contactSupport()">
+          <i class="fas fa-headset"></i> Contact Support
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Info -->
+  <div class="activation-footer">
+    <p>
+      <i class="fas fa-shield-alt"></i>
+      Your account is secured by Auth0 authentication
+    </p>
+  </div>
+</div>
+

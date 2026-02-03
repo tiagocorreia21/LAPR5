@@ -1,0 +1,11 @@
+﻿@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+Person(officer, "Logistics Operator", "PortUser")
+System(system, "Port Management System")
+
+officer -> system : 1. create/update Vessel Visit Execution
+system -> officer : 2. display Vessel Visit Execution creation/update
+officer -> system : 3. submit
+system -> officer : 4. confirms the Vessel Visit Execution creation/update
+@enduml

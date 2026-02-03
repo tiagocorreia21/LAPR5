@@ -1,0 +1,94 @@
+@startuml
+
+skinparam participant {
+		BackgroundColor #7ACFF5
+		BorderColor #000000
+}
+
+actor "System User" as User
+participant "SPA (Frontend)" as SPA
+participant "AuthService" as AuthService
+participant "NavigationComponent" as NavComponent
+participant "RouteGuard" as Guard
+participant "Backend API" as API
+
+== Login and Menu Rendering ==
+
+activate User
+User -> SPA : Login with credentials
+deactivate User
+
+activate SPA
+SPA -> API : POST /auth/login
+deactivate SPA
+
+activate API
+API --> SPA : JWT Token + User Role
+deactivate API
+
+activate SPA
+SPA -> AuthService : storeUserRole(role)
+deactivate SPA
+
+activate AuthService
+AuthService --> SPA : Role stored
+deactivate AuthService
+
+activate SPA
+SPA -> NavComponent : renderMenu()
+deactivate SPA
+
+activate NavComponent
+NavComponent -> AuthService : getUserRole()
+deactivate NavComponent
+
+activate AuthService
+AuthService --> NavComponent : UserRole
+deactivate AuthService
+
+activate NavComponent
+NavComponent -> NavComponent : filterMenuItems(userRole)
+NavComponent --> SPA : Display role-based menu
+deactivate NavComponent
+
+activate SPA
+SPA --> User : Show menu options based on role
+deactivate SPA
+
+== Attempt Navigation to Protected Route ==
+
+activate User
+User -> SPA : Navigate to /admin/users
+deactivate User
+
+activate SPA
+SPA -> Guard : canActivate(route)
+deactivate SPA
+
+activate Guard
+Guard -> AuthService : getUserRole()
+deactivate Guard
+
+activate AuthService
+AuthService --> Guard : UserRole
+deactivate AuthService
+
+activate Guard
+Guard -> Guard : checkPermission(route, role)
+
+alt User has permission
+    Guard --> SPA : true (allow navigation)
+    activate SPA
+    SPA --> User : Navigate to requested page
+    deactivate SPA
+else User does NOT have permission
+    Guard --> SPA : false (deny navigation)
+    activate SPA
+    SPA -> SPA : redirect to /access-denied
+    SPA --> User : Show "Access Denied" page
+    deactivate SPA
+end
+
+deactivate Guard
+
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+actor "Logistics Operator" as Operator
+participant "UI" as UI
+participant "QualificationController" as Controller
+participant "QualificationService" as Service
+participant "QualificationRepository" as Repo
+participant "QualificationAuditLog" as Audit
+
+== Search / List Qualifications ==
+Operator -> UI : HTTP Request GET Qualifications
+UI -> Controller : searchQualifications(filter)
+Controller -> Service : searchQualifications(filter)
+Service -> Repo : search(filter)
+Repo --> Service : list<Qualification>
+Service --> Controller : list<QualificationDTO>
+Controller --> UI : show list (code, name, description)
+
+
+== Update Qualification ==
+Operator -> UI : HTTP Request PUT Qualification
+UI -> Controller : getQualification(code)
+Controller -> Service : getQualification(code)
+Service -> Repo : ofCode(code)
+Repo --> Service : Qualification
+Service --> Controller : QualificationDTO
+Controller --> UI : populate edit form (code readonly)
+Operator -> UI : HTTP Request PUT Qualification with edited fields
+UI -> Controller : updateQualification(code, dto)
+Controller -> Service : updateQualification(code, dto, operatorId)
+
+Service -> Service : validate(dto)
+alt validation failed
+    Service --> Controller : error(validationErrors)
+    Controller --> UI : show validation errors
+else validation ok
+    Service -> Repo : ofCode(code)
+    Repo --> Service : Qualification(current)
+    Service -> Service : applyChanges(Qualification, dto)  ' code remains unchanged
+    Service -> Repo : save(Qualification)
+    Repo --> Service : saved
+    Service -> Audit : record(event: QualificationUpdated, code=code, operatorId, timestamp)
+    Audit --> Service : recorded
+    Service --> Controller : success(QualificationDTO)
+    Controller --> UI : show success and updated qualification
+end
+
+
+@enduml

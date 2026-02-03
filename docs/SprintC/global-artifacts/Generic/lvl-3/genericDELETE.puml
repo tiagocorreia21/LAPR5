@@ -1,0 +1,32 @@
+@startuml
+autonumber
+skinparam packageStyle rect
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+title Back-End - Delete Object
+
+participant ObjectController as ctrl
+participant ObjectService as service
+participant ObjectRepository as repo
+-> ctrl: DELETE /object
+ctrl -> service: delete()
+activate service
+service -> repo: getByObject()
+activate repo
+repo --> service: returns object
+deactivate repo
+
+alt object exists
+    service -> repo: delete(object)
+    repo --> service: success
+    service --> ctrl: success message
+else not found
+    service --> ctrl: error message
+end
+
+deactivate service
+ <-- ctrl : returns result (success or error)
+@enduml

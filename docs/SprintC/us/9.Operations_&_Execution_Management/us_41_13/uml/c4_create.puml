@@ -1,0 +1,73 @@
+﻿@startuml
+
+skinparam participant {
+    BackgroundColor #7ACFF5
+    BorderColor #000000
+}
+
+actor "Logistics Operator" as Operator
+participant "SPA" as SPA
+participant "IncidentController" as Controller
+participant "IncidentService" as Service
+participant "Incident" as Domain
+participant "IncidentRepo" as Repo
+database "MongoDB" as DB
+
+== Create Incident ==
+activate Operator
+Operator -> SPA : Fill incident form\n(identifier, type, severity,\ndescription, affected scope)
+activate SPA
+
+SPA -> Controller : POST /incidents (IncidentDTO)
+deactivate SPA
+activate Controller
+
+Controller -> Service : createIncident(dto)
+deactivate Controller
+activate Service
+
+== Validate and Create Domain Object ==
+Service -> Service : Validate input\n• identifier uniqueness\n• required fields\n• severity enum\n• date validity
+
+Service -> Repo : exists(identifier)
+activate Repo
+Repo -> DB : findOne({identifier})
+activate DB
+DB --> Repo : null (not found)
+deactivate DB
+Repo --> Service : false
+deactivate Repo
+
+Service -> Domain : Incident.create(props)\n• identifier\n• incidentTypeId\n• startTime\n• severity (Minor/Major/Critical)\n• description\n• responsibleUserId\n• affectedVVEs\n• affectsAllOngoing\n• affectsUpcoming
+activate Domain
+
+Domain -> Domain : Validate business rules\n• severity valid\n• description non-empty\n• start time valid\n• at least one scope defined
+
+Domain --> Service : Result<Incident>\n(status = ACTIVE)
+deactivate Domain
+
+Service -> Repo : save(incident)
+activate Repo
+Repo -> DB : insertOne(document)
+activate DB
+DB --> Repo : saved document with _id
+deactivate DB
+Repo --> Service : Incident (persisted)
+deactivate Repo
+
+Service -> Service : Map domain to DTO
+
+Service --> Controller : Result<IncidentDTO>\n(success)
+deactivate Service
+activate Controller
+
+'HTTP 201 CREATED
+Controller --> SPA : HTTP 201 Created\n(IncidentDTO with generated ID)
+deactivate Controller
+activate SPA
+
+SPA --> Operator : Display success message\nShow new incident in active list\n(highlighted)
+deactivate SPA
+deactivate Operator
+
+@enduml
